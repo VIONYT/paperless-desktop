@@ -88,3 +88,12 @@ test("the data of the context menu is checked", () => {
 	assert.deepStrictEqual(parsed.correspondents, [{ id: 2, name: "ACME" }]);
 	assert.strictEqual(parsed.allTags[0].name.length, 100);
 });
+
+test("isHttpUrl accepts only http and https addresses", () => {
+	const { isHttpUrl } = require("../main/validate");
+	assert.ok(isHttpUrl("https://paperless.local"));
+	assert.ok(isHttpUrl("http://localhost:8000/sub"));
+	assert.ok(!isHttpUrl("file:///etc/passwd"));
+	assert.ok(!isHttpUrl("javascript:alert(1)"));
+	assert.ok(!isHttpUrl(null));
+});

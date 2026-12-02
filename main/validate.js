@@ -14,6 +14,9 @@ const clampSize = (value, fallback) => {
 };
 
 // a URL below the given server, with "/api/documents/" as path of a document
+// an address of a server: http or https
+const isHttpUrl = (url) => typeof url === "string" && /^https?:\/\/[^/\s]+(\/[^\s]*)?$/.test(url);
+
 const isServerUrl = (url, host) => {
 	if (typeof url !== "string" || typeof host !== "string" || host.length === 0) return false;
 
@@ -89,5 +92,6 @@ module.exports = {
 	isDocumentId,
 	clampSize,
 	isServerUrl,
+	isHttpUrl,
 	parseAuth
 };

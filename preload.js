@@ -52,5 +52,8 @@ contextBridge.exposeInMainWorld("native", {
 	showError: (title, message) => ipcRenderer.invoke("showError", title, message),
 
 	// resolves to true if the user confirmed
-	confirm: (args) => ipcRenderer.invoke("confirm", args)
+	confirm: (args) => ipcRenderer.invoke("confirm", args),
+
+	// opens the sign in page of the server, resolves to an API token (null if the window is closed)
+	oauthLogin: (host) => ipcRenderer.invoke("oauthLogin", host)
 });

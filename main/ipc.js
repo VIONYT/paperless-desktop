@@ -9,10 +9,12 @@ const {
 	isDocumentId,
 	clampSize,
 	isServerUrl,
+	isHttpUrl,
 	parseContext,
 	parseContextMenu
 } = require("./validate");
 const windows = require("./windows");
+const { oauthLogin } = require("./oauth");
 
 // the main window forwards the data of the modal windows (a new tag, ...) to the lists
 const forward = (channel, target) =>
@@ -101,6 +103,7 @@ const registerIpc = () => {
 
 	ipcMain.handle("showError", showError);
 	ipcMain.handle("confirm", confirm);
+	ipcMain.handle("oauthLogin", (event, host) => isHttpUrl(host) && oauthLogin(host));
 };
 
 module.exports = { registerIpc };

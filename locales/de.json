@@ -27,6 +27,8 @@
 	"login.username": "Benutzername",
 	"login.password": "Passwort",
 	"login.submit": "Anmelden",
+	"login.sso": "Mit Single Sign-On anmelden",
+	"login.ssoFailedMessage": "Die Anmeldung mit Single Sign-On ist fehlgeschlagen. Prüfe die Adresse und ob der Server einen Login-Anbieter hat.",
 	"login.failedTitle": "Oje!",
 	"login.failedMessage": "Diese Anmeldedaten stimmen nicht. Gerade getestet. Schade!",
 	"documents.new": "Neues Dokument",

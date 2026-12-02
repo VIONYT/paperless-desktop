@@ -27,6 +27,8 @@
 	"login.username": "Username",
 	"login.password": "Password",
 	"login.submit": "Log in",
+	"login.sso": "Sign in with Single Sign-On",
+	"login.ssoFailedMessage": "The sign in with Single Sign-On failed. Check the address and that the server has a login provider.",
 	"login.failedTitle": "Ohoh!",
 	"login.failedMessage": "These sign in details can't be right. Just tested. Sad!",
 	"documents.new": "New document",
