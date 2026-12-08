@@ -26,11 +26,10 @@ jobs:
             # starts the real app against a mock server
             - run: npm run test:e2e
             - uses: ./.github/actions/package
-            - name: Zip the apps
+            - name: Make the disk images
               run: |
-                  cd build
-                  for dir in Paperless-darwin-*; do ditto -c -k --keepParent "$dir/Paperless.app" "$dir.zip"; done
+                  for dir in build/Paperless-darwin-*; do scripts/make-dmg.sh "$dir/Paperless.app" "$dir.dmg"; done
             - uses: actions/upload-artifact@v7
               with:
                   name: Paperless-macOS
-                  path: build/*.zip
+                  path: build/*.dmg

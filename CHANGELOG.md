@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The releases contain disk images (`.dmg`) instead of zip files: open the image and drag the app onto the Applications folder.
+
 ## 0.2.0
 
 ### New
