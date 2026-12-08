@@ -902,3 +902,21 @@ html.vibrancy body:not(:has(.window)) {
 	padding: 6px 10px;
 	color: #6e6e73;
 }
+
+/* the bar above the list: sorting, document type and period */
+.list-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: 8px 10px;
+}
+
+.list-filters .form-control {
+	width: auto;
+	min-width: 0;
+}
+
+.selectable {
+	-webkit-user-select: text;
+	user-select: text;
+}

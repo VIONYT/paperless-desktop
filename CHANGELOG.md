@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.2.0
+
+### New
+
+- Sign in with Single Sign-On (OpenID Connect / OAuth) at the login, if the server offers a provider.
+- Document types: filter the list by type and choose the type of a document in the form.
+- Sorting of the list (creation date, added, title) and a filter for the creation date.
+- Watched folder: documents in a folder (e.g. from a scanner) are uploaded and moved to the subfolder "Uploaded".
+- Check for updates at the start and in the app menu, with a link to the download of the new release.
+- Management page (`⌘6`): document types, storage paths, custom fields, users and groups (add, edit in place, delete),
+  and the list of the tasks of the server. Users and groups need the rights on the server.
+
+- Several servers: every signed in server is saved (token in the keychain) and can be chosen on the login page and in the
+  settings, where servers can also be added and forgotten.
+- Icon in the menu bar of macOS: show the app, upload, search, and files can be dropped on the icon to upload them.
+- Offline: the last list of documents is shown when the server can not be reached, thumbnails are cached for a week.
+- Document versions (paperless-ngx with API version 10): show an older version, upload a new one, name versions and delete
+  them. Servers without versions do not show the section.
+- Storage paths: filter the list and choose the path of a document.
+- Saved views: the filters and the sorting of the list can be saved under a name (per server).
+- Notes on documents, similar documents and a share link (copied to the clipboard) in the document view.
+- Merge and rotate the selected documents.
+- Quick Look: the space bar shows the selected document. In the document view: share (macOS share menu) and open in the
+  default app to print it.
+- The trash of paperless-ngx (2.15 and newer) in the management page: restore or delete for good.
+- French and Spanish.
+- The release also contains a universal zip (one app for Apple Silicon and Intel).
+- An end-to-end test (`npm run test:e2e`) starts the real app against a mock server.
+
+### Fixed
+
+- A missing right (403) no longer signs the user out and removes the saved server, only 401 does. This also protects users
+  who may not see custom fields (reminders).
+
+### Changed
+
+- pdf.js is loaded when the first PDF is shown, the app starts with 610 KB of code instead of 1 MB.
+- Reading requests are tried again (twice) when the network or the server fails for a moment; without a network a banner says
+  so, and everything loads again when the network is back.
+- Labels for VoiceOver on the buttons that only have an icon, the toolbar marks the current page.
+- Works with the tasks of the current API (version 10: paginated, lower case status, file name and result in
+  `input_data` and `result_data`) as well as the old ones, so the upload widget follows the processing again.
+- Rotating and merging use their own endpoints (API version 10) and the bulk edit endpoint on older servers.
+- Reminders are stored on the server in a date field "Reminder" of the document, so every Mac sees them (one reminder per
+  document, due in the morning of the day, no note). Reminders that older versions stored in the app are not moved.
+
+### Security
+
+- The API token is kept encrypted in the keychain of the system (Electron `safeStorage`), no longer in the storage of the app.
+  A token of an older version is moved there once.
+- Documents that were opened, shared or shown with Quick Look are removed from the temporary folder when the app quits.
+
 ## 0.1.0
 
 The first release of the new Paperless Desktop: a native Mac app for paperless-ngx.
@@ -27,7 +79,7 @@ The first release of the new Paperless Desktop: a native Mac app for paperless-n
 
 ### Changed
 
-- Dependencies are up to date and `npm audit` finds no vulnerabilities: React 16, ESLint 10, Prettier 3, husky 9.
+- Dependencies are up to date and `npm audit` finds no vulnerabilities: React 19, ESLint 10, Prettier 3, husky 9.
   The in-place editing and the endless scrolling of the lists do not need extra packages anymore.
 - The reminders of the old version are stored in the app, paperless-ngx has no reminders. They are shown as a list.
 - The build uses esbuild instead of gulp, browserify and Babel 5.

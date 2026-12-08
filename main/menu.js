@@ -1,6 +1,7 @@
 /* The menu bar. The "tabs" of the app can be reached from here as well. */
 const { app, Menu } = require("electron");
 const locales = require("../locales");
+const { checkForUpdates } = require("./updates");
 
 let language = locales.resolve("system", app.getLocale());
 let send = () => {};
@@ -32,6 +33,7 @@ const buildMenu = () => {
 			label: app.name,
 			submenu: [
 				{ label: t("menu.about"), role: "about" },
+				{ label: t("menu.checkUpdates"), click: () => checkForUpdates(language, true) },
 				{ type: "separator" },
 				go("nav.settings", "/settings", "CmdOrCtrl+,"),
 				{ type: "separator" },
@@ -99,7 +101,8 @@ const buildMenu = () => {
 				go("nav.tags", "/tags", "CmdOrCtrl+3"),
 				go("nav.reminders", "/reminders", "CmdOrCtrl+4"),
 				{ type: "separator" },
-				go("nav.logs", "/logs", "CmdOrCtrl+5")
+				go("nav.logs", "/logs", "CmdOrCtrl+5"),
+				go("nav.manage", "/manage", "CmdOrCtrl+6")
 			]
 		},
 		{ role: "windowMenu" }

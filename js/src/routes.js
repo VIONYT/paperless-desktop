@@ -9,6 +9,7 @@ import Tags from "./containers/Tags";
 import Correspondents from "./containers/Correspondents";
 import CorrespondentsAdd from "./containers/CorrespondentsAdd";
 import TagsAdd from "./containers/TagsAdd";
+import Manage from "./containers/Manage";
 import Settings from "./containers/Settings";
 import Master from "./containers/Master";
 import Reminders from "./containers/Reminders";
@@ -31,6 +32,7 @@ export default createHashRouter([
 					{ path: "logs", Component: Logs },
 					{ path: "tags", Component: Tags },
 					{ path: "correspondents", Component: Correspondents },
+					{ path: "manage", Component: Manage },
 					{ path: "settings", Component: Settings },
 					{ path: "reminders", Component: Reminders }
 				]

@@ -83,6 +83,8 @@ const createMainWindow = () => {
 };
 
 const openModal = (route, width, height) => {
+	// a dialog that is still open would lose its reference and could not be closed anymore
+	closeModal();
 	modalWindow = new BrowserWindow({
 		parent: mainWindow,
 		modal: true,
@@ -107,8 +109,10 @@ const resizeMainWindow = (width, height) => {
 	mainWindow.center();
 };
 
+// shows the window, a closed one is created again (the app stays open on a Mac)
 const showMainWindow = () => {
 	if (mainWindow) mainWindow.show();
+	else createMainWindow();
 };
 
 // every window that is created is locked, e.g. also the ones of the DevTools

@@ -2,8 +2,17 @@ import React from "react";
 import { t } from "../i18n";
 
 // The bar above the list while documents are selected: how many, and what can be done with them.
-// props: { count, total, onSelectAll, onClear, onMenu(kind), onDelete }
-const SelectionBar = ({ count, total, onSelectAll, onClear, onMenu, onDelete }) => {
+// props: { count, total, onSelectAll, onClear, onMenu(kind), onDelete, onMerge, onRotate }
+const SelectionBar = ({
+	count,
+	total,
+	onSelectAll,
+	onClear,
+	onMenu,
+	onDelete,
+	onMerge,
+	onRotate
+}) => {
 	const button = (icon, label, onClick) => (
 		<button className="btn btn-default" title={label} aria-label={label} onClick={onClick}>
 			<span className={"icon icon-" + icon} /> <span>{label}</span>
@@ -21,6 +30,8 @@ const SelectionBar = ({ count, total, onSelectAll, onClear, onMenu, onDelete }) 
 			<span className="selection-spacer" />
 			{button("user", t("context.correspondent"), () => onMenu("correspondent"))}
 			{button("tag", t("context.tags"), () => onMenu("tags"))}
+			{count > 1 ? button("flow-branch", t("selection.merge"), onMerge) : null}
+			{button("ccw", t("selection.rotate"), onRotate)}
 			{button("trash", t("common.delete"), onDelete)}
 			<button className="btn btn-default" onClick={onClear}>
 				{t("selection.clear")}

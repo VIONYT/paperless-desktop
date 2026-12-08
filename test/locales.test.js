@@ -14,7 +14,8 @@ test("every language has the same keys as English", () => {
 
 test("the language follows the system unless it is chosen", () => {
 	assert.strictEqual(locales.resolve("system", "de-DE"), "de");
-	assert.strictEqual(locales.resolve("system", "fr-FR"), "en");
+	assert.strictEqual(locales.resolve("system", "fr-FR"), "fr");
+	assert.strictEqual(locales.resolve("system", "ja-JP"), "en");
 	assert.strictEqual(locales.resolve("en", "de-DE"), "en");
 });
 

@@ -32,6 +32,8 @@ class RemindersNotification extends React.Component {
 		this.state = RemindersStore.getState();
 		this.onChange = this.onChange.bind(this);
 		this.interval = null;
+		// the removal on the server may take a moment, a reminder is shown only once
+		this.notified = new Set();
 	}
 
 	// COMPONENT DID MOUNT
@@ -53,16 +55,28 @@ class RemindersNotification extends React.Component {
 		this.setState(state);
 	}
 
-	// CHECK REMINDERS: overdue reminders are shown once and removed
+	// a reminder is the document and the day, a new day on the same document is a new reminder
+	key(reminder) {
+		return reminder.id + "@" + reminder.date;
+	}
+
+	// CHECK REMINDERS: overdue reminders are shown once and removed, the next check also
+	// loads the reminders that were added elsewhere
 	checkReminders() {
 		const now = new Date();
 
 		this.state.reminders
-			.filter((reminder) => new Date(reminder.date) < now)
+			.filter(
+				(reminder) =>
+					new Date(reminder.date) < now && !this.notified.has(this.key(reminder))
+			)
 			.forEach((reminder) => {
+				this.notified.add(this.key(reminder));
 				showNotification(reminder);
 				RemindersActions.removeReminder(reminder.id);
 			});
+
+		RemindersActions.getReminders();
 	}
 
 	// RENDER

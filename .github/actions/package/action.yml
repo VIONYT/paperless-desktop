@@ -1,6 +1,11 @@
 name: Package the app
 description: Builds the app and packages it for macOS (Apple Silicon and Intel) into build/
 
+inputs:
+    arch:
+        description: The architectures to build, separated by commas (arm64, x64, universal)
+        default: arm64,x64
+
 runs:
     using: composite
     steps:
@@ -34,7 +39,7 @@ runs:
               fi
               # the packaging is tried up to four times, in case a download fails for a moment
               for attempt in 1 2 3 4; do
-                node build.js && node package.js $OFFLINE && exit 0
+                node build.js && node package.js --arch=${{ inputs.arch }} $OFFLINE && exit 0
                 echo "Packaging failed (attempt $attempt of 4), trying again in 60 seconds"
                 sleep 60
               done

@@ -1,17 +1,28 @@
 import native from "./native";
 import { setContext } from "./context";
-import { fetchToken, getHost, getToken, normalizeHost } from "./api";
+import { fetchToken, getHost, normalizeHost } from "./api";
 import { confirmInsecure } from "./dialogs";
 
 const KEYS = ["settings.auth.username", "settings.auth.token", "settings.host"];
 
+let signedIn = false;
+
 // IS SIGNED IN
-export const isSignedIn = () => !!getToken() && getHost().length > 0;
+export const isSignedIn = () => signedIn;
 
 // TELL MAIN: the main process attaches the token to the requests to the server
 const tellMain = (host, token) => {
+	signedIn = true;
 	native.send("login", { host: host, token: token });
 	setContext({ signedIn: true });
+};
+
+const storeSignIn = (normalized, username, token) => {
+	localStorage.setItem("settings.auth.username", username);
+	localStorage.setItem("settings.host", normalized);
+	tellMain(normalized, token);
+
+	return normalized;
 };
 
 // SIGN IN: exchanges the credentials for an API token, only the token is stored (not the password).
@@ -21,23 +32,58 @@ export const signIn = async (host, username, password) => {
 	const normalized = normalizeHost(host);
 	if (!(await confirmInsecure(normalized))) return null;
 
-	const token = await fetchToken(normalized, username, password);
-
-	localStorage.setItem("settings.auth.username", username);
-	localStorage.setItem("settings.auth.token", token);
-	localStorage.setItem("settings.host", normalized);
-	tellMain(normalized, token);
-
-	return normalized;
+	return storeSignIn(normalized, username, await fetchToken(normalized, username, password));
 };
 
-// RESTORE SIGN IN: after the start of the app the main process does not know the token yet
-export const restoreSignIn = () => {
-	if (isSignedIn()) tellMain(getHost(), getToken());
+// SIGN IN WITH SSO: the user signs in on the web page of the server (OpenID Connect / OAuth).
+// Resolves like signIn, or to null if the window is closed.
+export const signInWithSso = async (host) => {
+	const normalized = normalizeHost(host);
+	if (!(await confirmInsecure(normalized))) return null;
+
+	const token = await native.oauthLogin(normalized);
+	return token && storeSignIn(normalized, "", token);
+};
+
+// RESTORE SIGN IN: the main process keeps the token encrypted, the app only learns the server.
+// A token that an older version stored in the app is handed over to the main process once.
+export const restoreSignIn = async () => {
+	const oldToken = localStorage.getItem("settings.auth.token");
+	if (oldToken) {
+		localStorage.removeItem("settings.auth.token");
+		tellMain(localStorage.getItem("settings.host") || "", oldToken);
+	}
+
+	const host = await native.session();
+	if (!host) return;
+
+	localStorage.setItem("settings.host", host);
+	signedIn = true;
+	setContext({ signedIn: true });
+};
+
+// SWITCH ACCOUNT: to a saved server. The window starts again, so nothing of the other server is left.
+export const switchAccount = async (host) => {
+	if (!(await native.useAccount(host))) return;
+
+	localStorage.setItem("settings.host", host);
+	window.location.hash = "#/documents";
+	window.location.reload();
+};
+
+// ADD SERVER: the active server stays saved, the login page opens
+export const leaveAccount = () => {
+	native.send("leaveAccount");
+	localStorage.removeItem("settings.host");
+	window.location.hash = "#/login";
+	window.location.reload();
 };
 
 // SIGN OUT
 export const signOut = () => {
+	signedIn = false;
+	// the list of the last time (for offline) is not kept after signing out
+	localStorage.removeItem("cache.documents." + getHost());
 	KEYS.forEach((key) => localStorage.removeItem(key));
 	native.send("login", null);
 	setContext({ signedIn: false, document: false, tabs: false });

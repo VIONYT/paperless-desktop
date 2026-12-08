@@ -1,6 +1,31 @@
 import { Store, createStore } from "../flux.mjs";
 import DocumentsActions from "../actions/DocumentsActions";
 import { handleError, handleLoadError } from "../errors";
+import { getHost } from "../api";
+
+// the first page of the unfiltered list is kept (per server) to show something without a connection
+const cacheKey = () => "cache.documents." + getHost();
+
+const isUnfiltered = (filters) =>
+	Object.keys(filters).every((k) => k === "ordering" || !filters[k]);
+
+const readCache = () => {
+	try {
+		return JSON.parse(localStorage.getItem(cacheKey())) || [];
+	} catch {
+		return [];
+	}
+};
+
+// without the text of the documents (`content`): it is private and big
+const writeCache = (documents) => {
+	try {
+		const slim = documents.map(({ content, ...rest }) => rest);
+		localStorage.setItem(cacheKey(), JSON.stringify(slim));
+	} catch {
+		// the storage is full or not available: no cache
+	}
+};
 
 // DOCUMENTS STORE
 class DocumentsStore extends Store {
@@ -8,8 +33,7 @@ class DocumentsStore extends Store {
 		super();
 		this.bindActions(DocumentsActions);
 		this.documents = [];
-		this.correspondent = null;
-		this.tag = null;
+		this.filters = {};
 		this.isLoading = true;
 		this.page = 0;
 		this.next = null;
@@ -29,21 +53,27 @@ class DocumentsStore extends Store {
 	// GET DOCUMENTS SUCCESS
 	getDocumentsSuccess(result) {
 		// another filter than before starts with an empty list
-		if (this.correspondent !== result.correspondent || this.tag !== result.tag) {
+		if (JSON.stringify(this.filters) !== JSON.stringify(result.filters)) {
 			this.resetDocuments();
 		}
 
 		this.documents = this.documents.concat(result.data.results);
 		this.page += 1;
-		this.correspondent = result.correspondent;
-		this.tag = result.tag;
+		this.filters = result.filters;
 		this.isLoading = false;
 		this.next = result.data.next;
+
+		if (this.page === 1 && isUnfiltered(result.filters))
+			writeCache(this.documents.slice(0, 50));
 	}
 
 	// GET DOCUMENTS FAIL
-	getDocumentsFail(err) {
+	getDocumentsFail({ err, filters }) {
 		this.isLoading = false;
+		// without a connection the list of the last time is shown (with the banner to try again), but
+		// it is the list without filters, so only if no filter is set
+		const offline = !err.response && this.documents.length === 0;
+		if (offline && isUnfiltered(filters)) this.documents = readCache();
 		handleLoadError(err, "documents.loadFailed");
 	}
 

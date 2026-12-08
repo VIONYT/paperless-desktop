@@ -1,7 +1,8 @@
 import React from "react";
+import SavedServers from "../components/SavedServers";
 import SignInForm from "../components/SignInForm";
 import native from "../native";
-import { signIn, isSignedIn } from "../auth";
+import { signIn, signInWithSso, isSignedIn } from "../auth";
 import { t } from "../i18n";
 import withRouter from "../withRouter";
 
@@ -33,6 +34,15 @@ class Login extends React.Component {
 			.catch(() => native.showError(t("login.failedTitle"), t("login.failedMessage")));
 	}
 
+	// HANDLE SSO
+	handleSso() {
+		if (!this.state.host) return;
+
+		signInWithSso(this.state.host)
+			.then((signedInHost) => signedInHost && this.goHome())
+			.catch(() => native.showError(t("login.failedTitle"), t("login.ssoFailedMessage")));
+	}
+
 	// GO HOME
 	goHome() {
 		native.send("setSize", { width: 1200, height: 750 });
@@ -55,6 +65,13 @@ class Login extends React.Component {
 					submitLabel={t("login.submit")}
 					buttonClass="btn btn-form btn-primary"
 				/>
+				<button
+					type="button"
+					className="btn btn-form btn-default"
+					onClick={this.handleSso.bind(this)}
+				>
+					{t("login.sso")}
+				</button>
 			</div>
 		);
 	}

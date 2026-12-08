@@ -23,6 +23,8 @@ jobs:
                   path: ~/Library/Caches/electron
                   key: electron-${{ hashFiles('package-lock.json') }}
             - run: npm test
+            # starts the real app against a mock server
+            - run: npm run test:e2e
             - uses: ./.github/actions/package
             - name: Zip the apps
               run: |

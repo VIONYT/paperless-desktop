@@ -88,3 +88,28 @@ test("the data of the context menu is checked", () => {
 	assert.deepStrictEqual(parsed.correspondents, [{ id: 2, name: "ACME" }]);
 	assert.strictEqual(parsed.allTags[0].name.length, 100);
 });
+
+test("isHttpUrl accepts only http and https addresses", () => {
+	const { isHttpUrl } = require("../main/validate");
+	assert.ok(isHttpUrl("https://paperless.local"));
+	assert.ok(isHttpUrl("http://localhost:8000/sub"));
+	assert.ok(!isHttpUrl("file:///etc/passwd"));
+	assert.ok(!isHttpUrl("javascript:alert(1)"));
+	assert.ok(!isHttpUrl(null));
+});
+
+test("isNewer compares versions", () => {
+	const { isNewer } = require("../main/updates");
+	assert.ok(isNewer("v0.2.0", "0.1.0"));
+	assert.ok(isNewer("1.0.0", "0.9.9"));
+	assert.ok(!isNewer("v0.1.0", "0.1.0"));
+	assert.ok(!isNewer("0.0.9", "0.1.0"));
+});
+
+test("only 401 signs the user out, 403 is a missing right", async () => {
+	const { isAuthError, isForbidden } = await import("../js/src/http.mjs");
+	assert.ok(isAuthError({ response: { status: 401 } }));
+	assert.ok(!isAuthError({ response: { status: 403 } }));
+	assert.ok(isForbidden({ response: { status: 403 } }));
+	assert.ok(!isAuthError(new Error("network")));
+});

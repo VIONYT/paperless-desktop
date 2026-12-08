@@ -1,5 +1,6 @@
 import { Actions, createActions } from "../flux.mjs";
 import { request } from "../api";
+import { filterParams } from "../filters.mjs";
 
 // RELOAD DOCUMENTS: loads the changed documents again, the list shows the changes without a new page load
 const reloadDocuments = (actions, ids) =>
@@ -27,24 +28,17 @@ class DocumentsActions extends Actions {
 		);
 	}
 
-	// GET DOCS
-	// correspondent and tag are the ids that are used as a filter
-	getDocuments(correspondent, tag, page = 1) {
+	// GET DOCS: `filters` are the filters of the list (see filters.mjs)
+	getDocuments(filters = {}, page = 1) {
 		this.actions.setLoading(true);
 
-		const params = { ordering: "-created", page: page };
-		if (correspondent) params.correspondent__id = correspondent;
-		if (tag) params.tags__id__all = tag;
-
-		request({ method: "get", url: "/api/documents/", params: params })
-			.then((result) => {
-				return this.actions.getDocumentsSuccess({
-					data: result.data,
-					correspondent: correspondent,
-					tag: tag
-				});
-			})
-			.catch(this.actions.getDocumentsFail);
+		request({
+			method: "get",
+			url: "/api/documents/",
+			params: { ...filterParams(filters), page: page }
+		})
+			.then((result) => this.actions.getDocumentsSuccess({ data: result.data, filters }))
+			.catch((err) => this.actions.getDocumentsFail({ err, filters }));
 	}
 
 	// SEARCH DOCUMENTS
@@ -56,21 +50,35 @@ class DocumentsActions extends Actions {
 			.then((result) => {
 				return this.actions.getDocumentsSuccess({
 					data: result.data,
-					correspondent: null,
-					tag: null
+					filters: { query: query }
 				});
 			})
-			.catch(this.actions.getDocumentsFail);
+			.catch((err) => this.actions.getDocumentsFail({ err, filters: { query } }));
 	}
 
 	// BULK EDIT: changes or deletes several documents at once, `method` is one of the methods of
-	// paperless-ngx: "delete", "set_correspondent" or "modify_tags" (see the parameters there)
+	// paperless-ngx: "delete", "set_correspondent", "modify_tags", "rotate" or "merge" (see the
+	// parameters there). Rotating and merging have their own endpoints since API version 10, older
+	// servers only know them at the bulk edit endpoint.
 	bulkEdit(ids, method, parameters = {}) {
-		request({
-			method: "post",
-			url: "/api/documents/bulk_edit/",
-			data: { documents: ids, method: method, parameters: parameters }
-		})
+		const legacy = () =>
+			request({
+				method: "post",
+				url: "/api/documents/bulk_edit/",
+				data: { documents: ids, method: method, parameters: parameters }
+			});
+		const own = ["rotate", "merge"].includes(method);
+
+		(own
+			? request({
+					method: "post",
+					url: "/api/documents/" + method + "/",
+					data: { documents: ids, ...parameters }
+				}).catch((err) =>
+					err.response && err.response.status === 404 ? legacy() : Promise.reject(err)
+				)
+			: legacy()
+		)
 			.then(() =>
 				method === "delete"
 					? this.actions.deleteDocumentsSuccess(ids)

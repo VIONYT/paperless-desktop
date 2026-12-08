@@ -8,7 +8,7 @@ class RemindersAdd extends React.Component {
 	// CONSTRUCTOR
 	constructor(props, context) {
 		super(props, context);
-		this.state = { doc: props.params.doc, date: "", note: "" };
+		this.state = { doc: props.params.doc, date: "" };
 	}
 
 	// CLOSE MODAL
@@ -16,17 +16,14 @@ class RemindersAdd extends React.Component {
 		native.send("closeModal");
 	}
 
-	// SAVE REMINDER: the date has to be in the future and the reminder needs a note
+	// SAVE REMINDER: the day has to be in the future
 	saveReminder(e) {
 		e.preventDefault();
-		const date = new Date(this.state.date);
 
-		if (!(date > new Date())) {
+		if (!(new Date(this.state.date + "T23:59:59") > new Date())) {
 			native.showError(t("reminders.pastTitle"), t("reminders.pastMessage"));
-		} else if (this.state.note.trim().length === 0) {
-			native.showError(t("reminders.noteMissingTitle"), t("reminders.noteMissing"));
 		} else {
-			RemindersActions.addReminder(this.state.doc, date.toISOString(), this.state.note);
+			RemindersActions.addReminder(this.state.doc, this.state.date);
 		}
 	}
 
@@ -44,24 +41,8 @@ class RemindersAdd extends React.Component {
 				<h3>{t("reminders.add")}</h3>
 				<div className="form-group">
 					<label>{t("common.date")}</label>
-					<input
-						type="datetime-local"
-						className="form-control"
-						name="date"
-						onChange={change}
-					/>
+					<input type="date" className="form-control" name="date" onChange={change} />
 				</div>
-				<div className="form-group">
-					<label>{t("common.note")}</label>
-					<textarea
-						className="form-control"
-						rows="2"
-						name="note"
-						onChange={change}
-						placeholder={t("reminders.notePlaceholder")}
-					/>
-				</div>
-
 				<p style={{ color: "grey" }}>{t("reminders.hint")}</p>
 
 				<div className="btn-group">

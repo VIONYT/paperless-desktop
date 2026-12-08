@@ -18,7 +18,7 @@ class DocumentDetail extends React.Component {
 	// CONSTRUCTOR
 	constructor(props) {
 		super(props);
-		this.state = {};
+		this.state = { version: null };
 		this.onChange = this.onChange.bind(this);
 		this.unsubscribe = [];
 	}
@@ -45,7 +45,7 @@ class DocumentDetail extends React.Component {
 	// COMPONENT DID UPDATE: another document was opened in this view
 	componentDidUpdate(prevProps) {
 		if (prevProps.params.id !== this.props.params.id) {
-			this.setState({ doc: null });
+			this.setState({ doc: null, version: null });
 			DocumentActions.getDocument(this.props.params.id);
 		}
 	}
@@ -57,7 +57,7 @@ class DocumentDetail extends React.Component {
 
 	// DOWNLOAD
 	download() {
-		native.send("download", downloadUrl(this.props.params.id));
+		native.send("download", downloadUrl(this.props.params.id, false, this.state.version));
 	}
 
 	// ADD REMINDER
@@ -100,6 +100,23 @@ class DocumentDetail extends React.Component {
 			"default",
 			"right",
 			() => this.addReminder()
+		);
+		if (native.platform === "darwin")
+			ToolbarActions.addItem(
+				"share-file",
+				"export",
+				t("document.share"),
+				"default",
+				"right",
+				() => native.documentFile(this.props.params.id, "share")
+			);
+		ToolbarActions.addItem(
+			"open-file",
+			"print",
+			t("document.openPrint"),
+			"default",
+			"right",
+			() => native.documentFile(this.props.params.id, "open")
 		);
 		ToolbarActions.addItem(
 			"download-file",
@@ -153,12 +170,18 @@ class DocumentDetail extends React.Component {
 		return (
 			<div className="pane-group">
 				<div className="pane-two-third">
-					<DocumentRender doc={this.state.doc} />
+					<DocumentRender
+						key={this.state.version || "latest"}
+						doc={this.state.doc}
+						version={this.state.version}
+					/>
 				</div>
 				<div className="pane pane-one-third">
 					<DocumentDetailForm
 						doc={this.state.doc}
 						changeDoc={this.changeDoc.bind(this)}
+						version={this.state.version}
+						onVersion={(version) => this.setState({ version })}
 					/>
 				</div>
 			</div>

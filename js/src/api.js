@@ -1,5 +1,7 @@
 import axios from "axios";
 
+export { isAuthError } from "./http.mjs";
+
 // Helpers to talk to the REST API of paperless-ngx.
 //
 // The credentials are exchanged for an API token (POST /api/token/). The token is not added
@@ -11,9 +13,6 @@ export const MAX_PAGE_SIZE = 100000;
 // GET HOST: the URL of the server, without a trailing slash
 export const getHost = () => (localStorage.getItem("settings.host") || "").replace(/\/+$/, "");
 
-// GET TOKEN
-export const getToken = () => localStorage.getItem("settings.auth.token");
-
 // NORMALIZE HOST: adds a scheme if missing and removes trailing slashes
 export const normalizeHost = (value) => {
 	const host = (value || "").trim();
@@ -23,6 +22,22 @@ export const normalizeHost = (value) => {
 		""
 	);
 };
+
+// A request that reads is tried again (twice) if the network or the server fails for a moment
+axios.interceptors.response.use(
+	(response) => response,
+	async (err) => {
+		const config = err.config;
+		const transient = !err.response || [502, 503, 504].includes(err.response.status);
+		const tries = (config && config.tries) || 0;
+		if (!config || config.method !== "get" || !transient || tries >= 2) throw err;
+
+		config.tries = tries + 1;
+		await new Promise((resolve) => window.setTimeout(resolve, 600 * config.tries));
+
+		return axios(config);
+	}
+);
 
 // REQUEST: axios request to the server, `config.url` is the path of the API, e.g. "/api/documents/"
 export const request = (config) =>
@@ -46,14 +61,28 @@ export const fetchToken = async (host, username, password) => {
 	return result.data.token;
 };
 
-// IS AUTH ERROR: the server rejected our credentials
-export const isAuthError = (err) =>
-	!!(err && err.response && (err.response.status === 401 || err.response.status === 403));
-
 // URLS of a document: the thumbnail, the preview (PDF or image) and the original file
-export const thumbnailUrl = (id) => getHost() + "/api/documents/" + id + "/thumb/";
+// `version` (the date of the last change) makes a changed thumbnail, e.g. after rotating, load again
+export const thumbnailUrl = (id, version = "") =>
+	getHost() +
+	"/api/documents/" +
+	id +
+	"/thumb/" +
+	(version ? "?v=" + encodeURIComponent(version) : "");
 
-export const previewUrl = (id) => getHost() + "/api/documents/" + id + "/preview/";
+// a query string for the options of a document URL, e.g. "?original=true&version=3"
+const query = (options) => {
+	const params = new URLSearchParams(Object.entries(options).filter(([, value]) => value));
+	return params.size > 0 ? "?" + params : "";
+};
 
-export const downloadUrl = (id, original) =>
-	getHost() + "/api/documents/" + id + "/download/" + (original ? "?original=true" : "");
+// `version`: the id of a version of the document, the latest one if there is none
+export const previewUrl = (id, version) =>
+	getHost() + "/api/documents/" + id + "/preview/" + query({ version });
+
+export const downloadUrl = (id, original, version) =>
+	getHost() +
+	"/api/documents/" +
+	id +
+	"/download/" +
+	query({ original: original && "true", version });

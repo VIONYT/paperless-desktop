@@ -1,37 +1,56 @@
 import { Actions, createActions } from "../flux.mjs";
-import { getHost } from "../api";
+import { request, MAX_PAGE_SIZE } from "../api";
 
 // REMINDERS ACTIONS
 //
-// paperless-ngx does not know the concept of reminders, so they are kept locally in
-// the app (per paperless instance). A reminder looks like this:
-// { id: 1, document: <id of the document>, date: "<ISO date>", note: "..." }
+// paperless-ngx does not know reminders, so they are kept on the server in a custom field of type
+// "date" that is called "Reminder". A document has at most one reminder, so everyone who uses the
+// server sees it. A reminder looks like this (the id is the id of the document):
+// { id: 12, document: 12, date: "2026-12-24T09:00:00", note: "<title of the document>" }
 
-// the key under which the reminders of the current paperless instance are stored
-const storageKey = () => {
-	return "reminders." + getHost();
+const FIELD_NAME = "Reminder";
+// a reminder is due in the morning of its day
+const DUE_TIME = "T09:00:00";
+
+// the id of the custom field, created on request; null if it does not exist (and is not created)
+const findField = async (create) => {
+	const found = await request({
+		method: "get",
+		url: "/api/custom_fields/",
+		params: { name__iexact: FIELD_NAME }
+	});
+	if (found.data.results.length > 0) return found.data.results[0].id;
+	if (!create) return null;
+
+	const created = await request({
+		method: "post",
+		url: "/api/custom_fields/",
+		data: { name: FIELD_NAME, data_type: "date" }
+	});
+
+	return created.data.id;
 };
 
-// READ ALL REMINDERS
-const readReminders = () => {
-	try {
-		const reminders = JSON.parse(localStorage.getItem(storageKey()));
-		return Array.isArray(reminders) ? reminders : [];
-	} catch (e) {
-		return [];
-	}
+const toReminder = (doc, fieldId) => {
+	const value = doc.custom_fields.find((f) => f.field === fieldId);
+
+	return { id: doc.id, document: doc.id, date: value.value + DUE_TIME, note: doc.title };
 };
 
-// WRITE ALL REMINDERS
-const writeReminders = (reminders) => {
-	localStorage.setItem(storageKey(), JSON.stringify(reminders));
-};
+// SET: the custom fields of a document without the reminder, plus the new date (if there is one)
+const setReminder = async (documentId, date, create) => {
+	const fieldId = await findField(create);
+	if (fieldId === null) return;
 
-// Reminders are read synchronously from the local storage. Actions may be triggered while the
-// store is still dispatching (e.g. when a component mounts as a result of another action),
-// so the result is dispatched asynchronously, just like the results of the API requests.
-const defer = (fn) => {
-	window.setTimeout(fn, 0);
+	const doc = (await request({ method: "get", url: "/api/documents/" + documentId + "/" })).data;
+	const fields = doc.custom_fields.filter((f) => f.field !== fieldId);
+	if (date) fields.push({ field: fieldId, value: date });
+
+	await request({
+		method: "patch",
+		url: "/api/documents/" + documentId + "/",
+		data: { custom_fields: fields }
+	});
 };
 
 class RemindersActions extends Actions {
@@ -47,51 +66,40 @@ class RemindersActions extends Actions {
 		);
 	}
 
-	// ADD REMINDER
-	addReminder(id, date, note) {
-		defer(() => {
-			try {
-				const reminders = readReminders();
-				const nextId = reminders.reduce((max, r) => Math.max(max, r.id), 0) + 1;
-
-				const reminder = {
-					id: nextId,
-					document: Number(id),
-					date: date,
-					note: note
-				};
-
-				reminders.push(reminder);
-				writeReminders(reminders);
-
-				this.actions.addReminderSuccess(reminder);
-			} catch (e) {
-				this.actions.addReminderFail(e);
-			}
-		});
+	// ADD REMINDER: `date` is a plain date ("2026-12-24"), `note` is not used anymore
+	addReminder(id, date) {
+		setReminder(id, date, true)
+			.then(() => this.actions.addReminderSuccess({ id: Number(id), document: Number(id) }))
+			.catch(this.actions.addReminderFail);
 	}
 
 	// REMOVE REMINDER
 	removeReminder(id) {
-		defer(() => {
-			try {
-				writeReminders(readReminders().filter((r) => r.id !== id));
-				this.actions.removeReminderSuccess(id);
-			} catch (e) {
-				this.actions.removeReminderFail(e);
-			}
-		});
+		setReminder(id, null, false)
+			.then(() => this.actions.removeReminderSuccess(id))
+			.catch(this.actions.removeReminderFail);
 	}
 
-	// GET REMINDERS
+	// GET REMINDERS: the documents that have a date in the custom field
 	getReminders() {
-		defer(() => {
-			try {
-				this.actions.getRemindersSuccess(readReminders());
-			} catch (e) {
-				this.actions.getRemindersFail(e);
-			}
-		});
+		findField(false)
+			.then((fieldId) =>
+				fieldId === null
+					? []
+					: request({
+							method: "get",
+							url: "/api/documents/",
+							params: {
+								custom_fields__id__all: fieldId,
+								page_size: MAX_PAGE_SIZE,
+								fields: "id,title,custom_fields"
+							}
+						}).then((result) =>
+							result.data.results.map((doc) => toReminder(doc, fieldId))
+						)
+			)
+			.then(this.actions.getRemindersSuccess)
+			.catch(this.actions.getRemindersFail);
 	}
 }
 

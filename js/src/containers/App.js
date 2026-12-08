@@ -25,20 +25,27 @@ const showNotification = (title, body) => new window.Notification(title, { body:
 const uploadOne = (file) => {
 	const name = file.name;
 
-	uploadFile(file, (task) => {
+	return uploadFile(file, (task) => {
 		if (task.status === "FAILURE" || task.status === "REVOKED") {
 			native.showError(
 				t("documents.processingFailed", { name: name }),
 				task.result || t("common.tryAgain")
 			);
 		}
-	}).catch(() =>
-		native.showError(
-			t("documents.uploadFailed", { name: name }),
-			t("documents.uploadFailedMessage")
-		)
-	);
+	})
+		.then(() => true)
+		.catch(() => {
+			native.showError(
+				t("documents.uploadFailed", { name: name }),
+				t("documents.uploadFailedMessage")
+			);
+			return false;
+		});
 };
+
+// a file of the watched folder: the main process moves it away once it is uploaded
+const uploadWatched = ({ name, path, data }) =>
+	uploadOne(new File([data], name)).then((ok) => native.send("watchedResult", { path, ok }));
 
 // UPLOAD FILES: sends the files (a list of files or a FileList) to paperless
 const uploadFiles = (files) => {
@@ -59,6 +66,8 @@ class App extends React.Component {
 			// the commands of the menu bar: the app handles some, the open page the others
 			native.on("command", (name) => this.runCommand(name)),
 			// the context menu of a document in the list
+			// the files of the watched folder (see the settings)
+			native.on("watchedFile", uploadWatched),
 			native.on("contextCommand", (command) => runDocumentCommand(command, this.props.router))
 		];
 	}

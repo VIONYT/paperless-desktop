@@ -1,6 +1,6 @@
 {
 	"name": "paperless-desktop",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
 	"description": "Desktop app (native Apple Silicon) that uses the paperless-ngx API to manage your documents",
 	"main": "main.js",
@@ -13,7 +13,8 @@
 		"package:mac:arm64": "node build.js && node package.js --arch=arm64",
 		"package:mac:universal": "node build.js && node package.js --arch=universal",
 		"package:debug": "node build.js --dev && node package.js --arch=arm64 --debug",
-		"prepare": "husky || true"
+		"prepare": "husky || true",
+		"test:e2e": "node build.js && node --test --test-timeout=120000 test/e2e/*.e2e.js"
 	},
 	"repository": {
 		"type": "git",
@@ -37,6 +38,7 @@
 		"eslint-config-prettier": "^10.1.8",
 		"globals": "^17.14.0",
 		"husky": "^9.1.7",
+		"playwright-core": "^1.65.2",
 		"prettier": "^3.9.10",
 		"pretty-quick": "^4.2.2"
 	},

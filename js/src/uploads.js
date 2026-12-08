@@ -1,4 +1,5 @@
 import { request } from "./api";
+import { firstTask } from "./tasks.mjs";
 
 // Keeps track of the running uploads, so the progress can be shown while the user is using other
 // parts of the app.
@@ -118,7 +119,7 @@ const applyPollError = (upload) => {
 // POLL TASK: asks paperless-ngx for the state of the task of an upload
 const pollTask = (upload) =>
 	request({ method: "get", url: "/api/tasks/", params: { task_id: upload.taskId } })
-		.then((result) => (Array.isArray(result.data) ? result.data[0] : result.data))
+		.then((result) => firstTask(result.data))
 		.then((task) => task && applyTask(upload, task))
 		.catch(() => applyPollError(upload))
 		.then(() => {

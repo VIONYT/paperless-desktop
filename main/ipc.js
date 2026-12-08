@@ -1,7 +1,8 @@
 /* The messages of the renderer. Every message is checked before it is used. */
 const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require("electron");
 const locales = require("../locales");
-const { setAuth, getAuth } = require("./auth");
+const accounts = require("./auth");
+const { setAuth, getAuth, loadAuth } = accounts;
 const { setLanguage, setContext } = require("./menu");
 const { popupContextMenu } = require("./contextMenu");
 const {
@@ -9,10 +10,14 @@ const {
 	isDocumentId,
 	clampSize,
 	isServerUrl,
+	isHttpUrl,
 	parseContext,
 	parseContextMenu
 } = require("./validate");
 const windows = require("./windows");
+const { oauthLogin } = require("./oauth");
+const { showDocument } = require("./documentFile");
+const { updateTray } = require("./tray");
 
 // the main window forwards the data of the modal windows (a new tag, ...) to the lists
 const forward = (channel, target) =>
@@ -76,10 +81,12 @@ const confirm = async (event, args) => {
 let language = "system";
 
 const registerIpc = () => {
+	loadAuth();
 	ipcMain.on("login", (event, arg) => setAuth(arg));
 	ipcMain.on("setLanguage", (event, lang) => {
 		language = lang;
 		setLanguage(lang);
+		updateTray(locales.resolve(lang, app.getLocale()));
 	});
 	ipcMain.on("setContext", (event, context) => setContext(parseContext(context)));
 	ipcMain.on("contextMenu", (event, data) => {
@@ -100,7 +107,15 @@ const registerIpc = () => {
 	forward("correspondentAdd", "correspondentAdded");
 
 	ipcMain.handle("showError", showError);
+	// the address of the server of the saved sign in (the token stays in the main process)
+	ipcMain.handle("session", () => (getAuth() ? getAuth().host : null));
+	ipcMain.on("leaveAccount", () => accounts.leaveAuth());
+	ipcMain.handle("accounts", () => accounts.listAccounts());
+	ipcMain.handle("useAccount", (event, host) => isHttpUrl(host) && accounts.useAccount(host));
+	ipcMain.on("forgetAccount", (event, host) => isHttpUrl(host) && accounts.forgetAccount(host));
+	ipcMain.handle("documentFile", showDocument);
 	ipcMain.handle("confirm", confirm);
+	ipcMain.handle("oauthLogin", (event, host) => isHttpUrl(host) && oauthLogin(host));
 };
 
 module.exports = { registerIpc };

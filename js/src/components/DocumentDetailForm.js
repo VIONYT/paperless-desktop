@@ -1,6 +1,9 @@
 import React from "react";
 import TagsInput from "./TagsInput";
 import CorrespondentSelect from "./CorrespondentSelect";
+import ResourceSelect from "./ResourceSelect";
+import DocumentVersions from "./DocumentVersions";
+import DocumentDetailExtras from "./DocumentDetailExtras";
 import DocumentDetailReminders from "./DocumentDetailReminders";
 import { isDateOnly, toLocalInput } from "../dates";
 import { t } from "../i18n";
@@ -48,6 +51,28 @@ class DocumentDetailForm extends React.Component {
 				</div>
 
 				<div className="form-group">
+					<label>{t("document.documentType")}</label>
+					<ResourceSelect
+						url="/api/document_types/"
+						className="form-control"
+						value={doc.document_type}
+						emptyLabel={t("document.select")}
+						onChange={(value) => change({ target: { name: "document_type", value } })}
+					/>
+				</div>
+
+				<div className="form-group">
+					<label>{t("document.storagePath")}</label>
+					<ResourceSelect
+						url="/api/storage_paths/"
+						className="form-control"
+						value={doc.storage_path}
+						emptyLabel={t("document.select")}
+						onChange={(value) => change({ target: { name: "storage_path", value } })}
+					/>
+				</div>
+
+				<div className="form-group">
 					<label>{t("document.content")}</label>
 					<textarea
 						className="form-control"
@@ -82,6 +107,14 @@ class DocumentDetailForm extends React.Component {
 					<label>{t("document.reminders")}</label>
 					<DocumentDetailReminders doc={doc} />
 				</div>
+
+				<DocumentVersions
+					id={doc.id}
+					version={this.props.version}
+					onVersion={this.props.onVersion}
+				/>
+
+				<DocumentDetailExtras id={doc.id} />
 			</form>
 		);
 	}
