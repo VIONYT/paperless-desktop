@@ -63,7 +63,7 @@ const options = (name) => ({
 	icon: "./icon",
 	// everything is bundled into js/build, the sources and the dependencies are not needed
 	ignore: [
-		/^\/(build$|node_modules|test|js\/src|\.github|\.eslintrc|\.gitignore|icon\.icns$|(build|package)\.js$|LICENSE$|icon\.psd$|package-lock\.json$)/,
+		/^\/(build$|node_modules|test|docs|scripts|js\/src|\.github|\.eslintrc|\.gitignore|icon\.icns$|(build|package)\.js$|LICENSE$|icon\.psd$|package-lock\.json$)/,
 		/\.(md|map)$/
 	],
 	afterComplete: [

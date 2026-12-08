@@ -1,66 +1,131 @@
 <p align="center">
-	<img src="icon.png" width="150" />
+	<img src="icon.png" width="128" alt="Paperless Desktop" />
 </p>
 
-# Paperless Desktop
+<h1 align="center">Paperless Desktop</h1>
 
-[![Build](https://github.com/VIONYT/paperless-desktop/actions/workflows/build.yml/badge.svg)](https://github.com/VIONYT/paperless-desktop/actions/workflows/build.yml)
+<p align="center">
+	A native Mac app for <a href="https://docs.paperless-ngx.com/">paperless-ngx</a>.<br />
+	Browse, search, edit and upload your documents without a browser.
+</p>
 
-Native Mac app for [paperless-ngx](https://docs.paperless-ngx.com/): browse, search, edit and upload your documents
-without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well as on Intel Macs.
+<p align="center">
+	<a href="https://github.com/VIONYT/paperless-desktop/actions/workflows/build.yml"><img src="https://github.com/VIONYT/paperless-desktop/actions/workflows/build.yml/badge.svg" alt="Build" /></a>
+	<a href="https://github.com/VIONYT/paperless-desktop/releases/latest"><img src="https://img.shields.io/github/v/release/VIONYT/paperless-desktop" alt="Latest release" /></a>
+	<img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-lightgrey" alt="macOS, Apple Silicon and Intel" />
+	<a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="GPL-3.0" /></a>
+</p>
+
+<p align="center">
+	<img src="docs/screenshots/documents.png" width="820" alt="The document list with thumbnails, filters and the sidebar" />
+</p>
+
+## Contents
+
+- [Why](#why)
+- [Install](#install)
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [Shortcuts](#shortcuts)
+- [Security and privacy](#security-and-privacy)
+- [Languages](#languages)
+- [Development](#development)
+- [Releases](#releases)
+- [Credits](#credits)
+
+## Why
+
+The web interface of paperless-ngx is great on a server. On a Mac you want the things a Mac app gives you: a menu bar
+icon, Quick Look, the share menu, notifications, shortcuts, several servers in one place and a token that sits in the
+keychain instead of a browser tab.
+
+- **Native.** Electron 45 for Apple Silicon (M1 and newer) and Intel, one universal build too.
+- **Small and private.** No account, no tracking. The app only talks to your own server.
+- **Current.** Works with the API of paperless-ngx 2.x (API versions 9 and 10), including document versions.
+
+## Install
+
+You need a running [paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) server and macOS.
+
+1. Download the zip from the [latest release](https://github.com/VIONYT/paperless-desktop/releases/latest):
+   `arm64` for Apple Silicon, `x64` for Intel, or `universal` for both. A `checksums.txt` is next to them.
+2. Unpack it and move `Paperless.app` to your Applications folder.
+3. Open it and sign in with your server address, user name and password, or with **Single Sign-On**
+   (OpenID Connect / OAuth) if your server has a login provider.
+
+The app exchanges your password for an API token (`POST /api/token/`) and keeps only the token. For a server that is not
+on your own computer use `https://`; the app asks before it sends a password unencrypted.
+
+> **The app is not signed yet.** macOS refuses to open an unsigned app. Allow it once in the Terminal:
+>
+> ```bash
+> xattr -cr /Applications/Paperless.app
+> codesign --force --deep --sign - /Applications/Paperless.app
+> ```
+>
+> The app checks at the start whether a newer release exists and offers its download page (also in the app menu).
+> Installing updates by itself needs a signed app, see [Releases](#releases).
 
 ## Features
 
 ### Documents
 
-- **Document list** with thumbnails, tag dots, the creation date and endless scrolling. Long titles are cut at 1.5 lines.
-- **Sorting** (creation date, added, title) and filters for the **document type** and the **creation date** above the list.
-- **Saved views** keep the filters (type, storage path, dates) and the sorting under a name.
-- **Search** in the full text of all documents (`⌘F`), filter by **correspondent** or **tag** in the sidebar.
-- **New documents appear by themselves**, the list checks the server in the interval you set in the settings.
-- **Document view** with the PDF (rendered with [pdf.js](https://mozilla.github.io/pdf.js/)) or the image next to a form for
-  title, correspondent, content, tags and date. Save, download the file, delete or add a reminder from the toolbar.
-- **Versions** of a document: show, upload, name and delete them.
-- **Notes**, **similar documents** and a **share link** in the document view; **share** (macOS menu) and **open to print**.
-- **Quick Look**: the space bar previews the selected document.
-- **Multiple selection**: `⌘`-click or the check mark at the thumbnail selects, `⇧`-click selects a range,
-  `Escape` clears the selection. A bar shows how many documents are selected and offers the bulk actions
-  correspondent, tags (with check marks, a tag is added to all or removed from all), merge, rotate and delete.
-- **Context menu** (right click) on a document or on the selection: edit, assign a correspondent, add or remove tags, delete.
+- **Document list** with thumbnails, tag dots, the creation date and endless scrolling.
+- **Search** in the full text of all documents (`⌘F`); filter by correspondent or tag in the sidebar, and by document
+  type, storage path and creation date above the list.
+- **Sorting** by creation date, date added or title, and **saved views** that keep filters and sorting under a name.
+- **New documents appear by themselves**: the list checks the server in the interval you set in the settings.
+- **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/)) or image next to a form for
+  title, correspondent, document type, storage path, content, tags and date.
+- **Versions** of a document: show an older one, upload a new one, name and delete versions.
+- **Notes**, **similar documents** and **share links** in the document view.
+- **Quick Look** with the space bar, **share** with the macOS share menu, and **open in the default app** to print.
+- **Multiple selection** (`⌘`-click, `⇧`-click, `⇧⌘A`) with bulk actions: correspondent, tags, merge, rotate and delete.
+- **Context menu** on a document or on the selection.
 
 ### Upload
 
-- Upload with the green **+ button**, with **drag & drop** (a gray translucent layer with an upload symbol shows where to drop)
-  or with `⌘O`.
-- A **widget** shows the progress in percent and the upload speed, and afterwards the state of paperless-ngx:
-  waiting in the queue, text recognition (OCR), done or failed (with the error of the server).
+- The green **+ button**, **drag and drop** onto the window, or `⌘O`.
+- A **progress widget** shows the percentage and speed, then the state on the server: queued, text recognition (OCR),
+  done or failed (with the message of the server).
+- **Watched folder**: choose a folder in the settings, for example the folder of your scanner. New files in it are
+  uploaded while the app is open and moved to the subfolder `Uploaded`.
 
-- **Watched folder**: choose a folder in the settings (e.g. the folder of your scanner). New documents in it are uploaded while
-  the app is open and moved to the subfolder `Uploaded`.
+### Organize
 
-### Tags, correspondents and reminders
-
-- Lists of **tags** and **correspondents** with in-place editing of name, match and matching algorithm
-  (none, any, all, literal, regular expression, fuzzy, auto), colors for tags, adding and deleting several at once.
-- **Reminders** for documents with a notification on the day. paperless-ngx has no reminders, so they are stored on the server
-  in a date field "Reminder" of the document (one per document) and appear on every Mac.
-- **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, the trash and the tasks of the server.
-- A view of the **log** of the server.
+- **Tags and correspondents** with in-place editing, matching algorithms, colors, and adding or deleting several at once.
+- **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, the trash (restore or delete
+  for good) and the task list of the server. Users and groups need the matching rights on the server.
+- **Reminders** with a notification on the day. They are stored on the server in a date field "Reminder" of the document,
+  so every Mac sees them.
+- A view of the server **log** (superusers only).
 
 ### Made for the Mac
 
-- **Menu bar icon**: show the app, upload or search from anywhere, drop files on the icon to upload them.
-- **Several servers**: saved servers (token in the keychain) can be switched on the login page and in the settings.
-- **Offline**: the last list of documents and the thumbnails are still shown when the server can not be reached.
-- **Native menu bar** with all commands and shortcuts, items that make no sense are disabled
-  (e.g. "Save" without an open document).
-- The toolbar sits in the **title bar**, the actions of a page (save, download, delete, ...) are in the toolbar.
-- **Translucent sidebar** (vibrancy) and a flat design, **Dark Mode** that follows the system (or is set in the settings).
-- Tabs for open documents, **notifications**, errors in a **banner** with a button to try again.
-- **Accessibility**: visible keyboard focus, readable contrast in light and dark, items can be reached with the keyboard.
-- **English, German, French and Spanish**, the language follows macOS (see [Languages](#languages)).
+- **Menu bar icon**: show the app, upload or search from anywhere; drop files on the icon to upload them.
+- **Several servers**: every server you signed in to is saved and can be switched on the login page and in the settings.
+- **Offline**: the last list of documents and the thumbnails are still shown when the server cannot be reached.
+- **Native menu bar** with all commands and shortcuts. Items that make no sense are disabled.
+- **Title bar toolbar**, translucent sidebar (vibrancy), flat design, and **Dark Mode** that follows the system or is set
+  in the settings.
+- **Accessibility**: labels for VoiceOver, visible keyboard focus, readable contrast, everything reachable by keyboard.
 
-### Shortcuts
+## Screenshots
+
+<table>
+	<tr>
+		<td align="center"><img src="docs/screenshots/document.png" alt="The document view with PDF and form" /><br /><sub>Document view</sub></td>
+		<td align="center"><img src="docs/screenshots/documents-dark.png" alt="The document list in Dark Mode" /><br /><sub>Dark Mode</sub></td>
+	</tr>
+	<tr>
+		<td align="center" colspan="2"><img src="docs/screenshots/login.png" width="320" alt="The login page" /><br /><sub>Sign in with a password or with Single Sign-On</sub></td>
+	</tr>
+</table>
+
+> The screenshots show made-up documents. They are created with `npm run screenshots` and show the content of the
+> window; the window frame and the translucent sidebar of macOS are not part of them.
+
+## Shortcuts
 
 | Shortcut      | Command                                    |
 | ------------- | ------------------------------------------ |
@@ -69,124 +134,102 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 | `⌘6`          | Management                                 |
 | `⌘,`          | Settings                                   |
 | `⌘O`          | Upload documents                           |
+| `⌘F`          | Search                                     |
+| `Space`       | Quick Look of the selected document        |
 | `⌘S`          | Save the document                          |
 | `⇧⌘S`         | Download the file                          |
 | `⇧⌘R`         | Add a reminder                             |
 | `⌘⌫`          | Delete the document                        |
-| `⌘F`          | Search                                     |
 | `⇧⌘A`         | Select all documents                       |
 | `⌘W`          | Close the tab                              |
 | `Escape`      | Clear the selection                        |
 
-## Installation
+## Security and privacy
 
-Sign in with a username and password, or with **Single Sign-On** (OpenID Connect / OAuth) if your server has a login provider:
-the page of the server opens in a window and the app creates an API token with that session (this replaces an older token).
+- The window is sandboxed with context isolation. It has no Node.js, only the messages listed in `preload.js`, and the
+  main process checks everything the window sends (`main/validate.js`).
+- A content security policy only allows the app's own scripts. Windows cannot navigate away or open other windows.
+- The API token is stored encrypted in the macOS keychain (`safeStorage`) and never reaches the window. It is only sent to
+  the server you configured. The password is never stored.
+- Only a missing login (401) signs you out; a missing right (403) does not.
+- Documents that you open, share or preview are kept in a temporary folder that is deleted when the app quits.
+- Unused features of Electron (run as Node.js, `NODE_OPTIONS`, inspector flags) are switched off in the packaged app.
+- Dependencies are kept up to date by Dependabot, and `npm audit` finds no known vulnerabilities.
 
-Needs a running [paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) instance. The app signs in with
-your username and password, exchanges them for an API token (`POST /api/token/`) and only stores the token.
-For a server that is not on your own computer use `https://`, the app asks before it sends a password unencrypted.
-
-### Pre-built executables
-
-Every [release](https://github.com/VIONYT/paperless-desktop/releases) contains a zip for Apple Silicon (`arm64`), one
-for Intel (`x64`), a `universal` one for both, and a file with the checksums. Unpack it and move `Paperless.app` to your Applications folder.
-
-The app checks at the start whether a newer release exists and offers its download page (also in the app menu). Automatic
-installation of updates needs a signed app, see [Releases](#releases).
-
-If the release is not signed, macOS refuses to open it. Allow it once in the Terminal:
-
-```bash
-$ xattr -cr /Applications/Paperless.app
-$ codesign --force --deep --sign - /Applications/Paperless.app
-```
+Found a problem? Please open an issue, or use the private security reporting of GitHub for anything sensitive.
 
 ## How the app talks to paperless-ngx
 
-- Sign in via API token (`/api/token/`), the token is attached to every request by the main process.
-- Documents, tags and correspondents reference each other by id, tag colors are hex colors.
-- Thumbnails, preview and download use `/api/documents/<id>/thumb|preview|download/`.
-- Uploads go to `/api/documents/post_document/`, the processing is followed at `/api/tasks/`.
-- Search uses the full text search (`?query=`), the sidebar filters use `correspondent__id` / `tags__id__all`.
-- Changes of several documents use `/api/documents/bulk_edit/`; rotating and merging use `/api/documents/rotate/` and `/merge/`
-  (API version 10), the bulk edit endpoint on older servers.
-- Versions of a document: `?version=<id>` for preview and download, `update_version/` and `versions/<id>/`.
-- The log view shows the `paperless` log (`/api/logs/`), you need to be a superuser to see it.
-- Dates work with the date time of older versions and the plain date of paperless-ngx 2.16 and newer.
+- Sign in through `/api/token/`; the main process attaches the token to every request.
+- Documents, tags and correspondents reference each other by id. Thumbnails, preview and download use
+  `/api/documents/<id>/thumb|preview|download/`.
+- Uploads go to `/api/documents/post_document/`; the processing is followed at `/api/tasks/`.
+- Search uses `?query=`; changes of several documents use `/api/documents/bulk_edit/`. Rotating and merging use
+  `/api/documents/rotate/` and `/merge/` (API version 10), and bulk edit on older servers.
+- Versions of a document use `?version=<id>`, `update_version/` and `versions/<id>/`.
+- Dates work with the date time of older servers and the plain date of paperless-ngx 2.16 and newer.
 
 ## Languages
 
-The app is available in English, German, French and Spanish. It follows the language of macOS, the language can be changed in the settings.
+English, German, French and Spanish. The app follows the language of macOS; you can change it in the settings.
+
 To add a language, copy `locales/en.json` to `locales/<code>.json`, translate the values and register the file in
-`locales/index.js`. Missing texts are shown in English. `npm test` checks that all languages have all texts.
+`locales/index.js`. Missing texts are shown in English. `npm test` checks that every language has every text.
 
 ## Development
 
-Needs Node.js 22.22 or newer.
+You need Node.js 22.22 or newer.
 
 ```bash
-$ npm install
-$ npm start          # builds with source maps and starts the app
-$ npm test           # unit tests and lint
-$ npm run test:e2e   # starts the app against a mock server (needs a display)
+npm install
+npm start            # builds with source maps and starts the app
+npm test             # unit tests and lint
+npm run test:e2e     # starts the app against a mock server (needs a display)
+npm run screenshots  # creates the pictures of this README (needs a display)
 ```
 
-### Structure
+On Linux, run the two display commands with `xvfb-run -a`.
 
 | Path               | Content                                                                    |
 | ------------------ | -------------------------------------------------------------------------- |
-| `main.js`, `main/` | main process: windows, menu, IPC messages, network (token, CORS)           |
+| `main.js`, `main/` | main process: windows, menu, tray, IPC, network (token, CORS)              |
 | `preload.js`       | the only door between the app and the system (`window.native`)             |
 | `js/src/`          | the app (React): `containers/` pages, `components/`, `stores/`, `actions/` |
 | `locales/`         | translations                                                               |
 | `css/`             | styles: `photon.css` (base), `main.css`, `dark.css`                        |
 | `build.js`         | bundles the app with esbuild                                               |
 | `package.js`       | packages the app for macOS                                                 |
-| `test/`            | unit tests                                                                 |
-
-## Security
-
-- The app runs sandboxed with context isolation: no Node.js in the window, only the messages listed in `preload.js`.
-  The main process checks everything the window sends (`main/validate.js`).
-- The web security is on. The answers of the paperless server are allowed for the app in `main/session.js`.
-- A content security policy only allows the own scripts, the server is only reached via XHR and images.
-- The API token is stored encrypted in the keychain of the system (`safeStorage`) and stays in the main process.
-- The API token is only attached to requests to the configured server. The password is never stored.
-- Downloads are only accepted from the configured server, windows can not navigate away or open other windows.
-- Unused features of Electron (run as Node.js, `NODE_OPTIONS`, inspector flags) are switched off in the packaged app.
-- An unencrypted connection (`http://` to another computer) has to be confirmed at the login.
-
-## Deployment
+| `test/`            | unit tests and the end-to-end test                                         |
+| `scripts/`         | the screenshots of this README                                             |
 
 Build the app for macOS:
 
 ```bash
-$ npm run package              # Apple Silicon (arm64) and Intel (x64)
-$ npm run package:mac:arm64    # only Apple Silicon
-$ npm run package:mac:universal # one universal app
-$ npm run package:debug        # Apple Silicon, opens the DevTools
+npm run package                   # Apple Silicon (arm64) and Intel (x64)
+npm run package:mac:arm64         # only Apple Silicon
+npm run package:mac:universal     # one universal app
+npm run package:debug             # Apple Silicon, opens the DevTools
 ```
 
-If `APPLE_IDENTITY`, `APPLE_ID`, `APPLE_APP_PASSWORD` and `APPLE_TEAM_ID` are set (on a Mac), the app is signed and notarized.
+## Releases
 
-### Releases
-
-Releases are built automatically by GitHub Actions ([`release.yml`](.github/workflows/release.yml)) whenever a version tag is pushed:
+Pushing a version tag builds the app with GitHub Actions ([`release.yml`](.github/workflows/release.yml)) and publishes a
+GitHub release with the arm64, x64 and universal zips, the checksums and the notes from `CHANGELOG.md`.
 
 ```bash
-# 1. add a section "## 0.2.0" with the changes to CHANGELOG.md and commit it
-# 2. raise the version in package.json and create the tag (e.g. v0.2.0)
-$ npm version minor
+# 1. add a section "## 0.3.0" with the changes to CHANGELOG.md and commit it
+# 2. raise the version in package.json and create the tag
+npm version minor
 # 3. push the commit and the tag
-$ git push --follow-tags
+git push --follow-tags
 ```
 
-The workflow checks that the tag matches the version and that `CHANGELOG.md` has a section for it, runs the tests, builds the app for Apple Silicon and Intel, and publishes
-a GitHub release with the two zip files, the checksums and generated release notes.
-Every change on `master` and every pull request is checked by [`build.yml`](.github/workflows/build.yml).
+The workflow checks that the tag matches the version and that the changelog has a section for it. Every change on
+`master` and every pull request is checked by [`build.yml`](.github/workflows/build.yml): lint, unit tests, the
+end-to-end test and a build of the app.
 
-To sign and notarize the releases, add these secrets to the repository (Settings > Secrets and variables > Actions):
+To sign and notarize the releases (needs a paid Apple developer account), add these secrets to the repository under
+Settings > Secrets and variables > Actions. Without them the release is built unsigned.
 
 | Secret                                  | Content                                                                            |
 | --------------------------------------- | ---------------------------------------------------------------------------------- |
@@ -195,9 +238,8 @@ To sign and notarize the releases, add these secrets to the repository (Settings
 | `APPLE_ID`, `APPLE_APP_PASSWORD`        | your Apple ID and an app specific password                                         |
 | `APPLE_TEAM_ID`                         | your team id                                                                       |
 
-Without the secrets the release is built unsigned.
-
 ## Credits
 
 - Based on [paperless-desktop](https://github.com/thomasbrueggemann/paperless-desktop) by Thomas Brüggemann.
-- &copy; icon design by [@pdiegmann](https://github.com/pdiegmann)
+- Icon design by [@pdiegmann](https://github.com/pdiegmann).
+- Licensed under the [GPL-3.0](LICENSE).
