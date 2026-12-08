@@ -18,6 +18,8 @@ before(async () => {
 		// no keychain prompts on a CI machine
 		args: [".", "--no-sandbox", "--use-mock-keychain"]
 	});
+	// what the app prints (errors of the main process) is shown in the log of a failed run
+	app.process().stderr.on("data", (data) => process.stderr.write("[app] " + data));
 	win = await app.firstWindow();
 	win.on("pageerror", (error) => errors.push(String(error)));
 	win.on("console", (message) => message.type() === "error" && errors.push(message.text()));
@@ -33,7 +35,15 @@ const go = async (hash) => {
 };
 
 test("signs in with the mock server", async () => {
-	await win.waitForSelector("input[name=host]");
+	await win.waitForSelector("input[name=host]", { timeout: 15000 }).catch(async (error) => {
+		throw new Error(
+			error.message +
+				"\nerrors: " +
+				errors.join(" | ") +
+				"\npage: " +
+				(await win.content()).slice(0, 1500)
+		);
+	});
 	await win.fill("input[name=host]", "http://localhost:" + server.port);
 	await win.fill("input[name=username]", "user");
 	await win.fill("input[name=password]", "password");
