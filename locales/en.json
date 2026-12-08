@@ -2,6 +2,7 @@
 	"language.name": "English",
 	"common.save": "Save",
 	"common.close": "Close",
+	"common.offline": "You are offline. The last list of documents is shown.",
 	"common.delete": "Delete",
 	"common.name": "Name",
 	"common.match": "Match",

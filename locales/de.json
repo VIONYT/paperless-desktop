@@ -2,6 +2,7 @@
 	"language.name": "Deutsch",
 	"common.save": "Speichern",
 	"common.close": "Schließen",
+	"common.offline": "Du bist offline. Die zuletzt geladene Liste wird angezeigt.",
 	"common.delete": "Löschen",
 	"common.name": "Name",
 	"common.match": "Suchbegriff",

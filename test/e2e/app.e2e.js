@@ -1,0 +1,84 @@
+/* global window */
+/* End-to-end test: starts the real app against a mock server. Run it with `npm run test:e2e`
+ * (needs a display; on Linux use `xvfb-run -a npm run test:e2e`). */
+const { test, before, after } = require("node:test");
+const assert = require("node:assert");
+const { _electron } = require("playwright-core");
+const { startMockServer } = require("./mockServer");
+
+let app = null;
+let win = null;
+let server = null;
+const errors = [];
+
+before(async () => {
+	server = await startMockServer();
+	app = await _electron.launch({
+		executablePath: require("electron"),
+		// no keychain prompts on a CI machine
+		args: [".", "--no-sandbox", "--use-mock-keychain"]
+	});
+	win = await app.firstWindow();
+	win.on("pageerror", (error) => errors.push(String(error)));
+	win.on("console", (message) => message.type() === "error" && errors.push(message.text()));
+});
+
+after(async () => {
+	if (app) await app.close();
+	if (server) server.close();
+});
+
+const go = async (hash) => {
+	await win.evaluate((value) => (window.location.hash = value), hash);
+};
+
+test("signs in with the mock server", async () => {
+	await win.waitForSelector("input[name=host]");
+	await win.fill("input[name=host]", "http://localhost:" + server.port);
+	await win.fill("input[name=username]", "user");
+	await win.fill("input[name=password]", "password");
+	await win.click("button[type=submit]");
+
+	await win.waitForSelector(".list-filters");
+	assert.strictEqual(await win.locator(".document-item").count(), 1);
+});
+
+test("sorts the list by the server", async () => {
+	await win.selectOption(".list-filters select >> nth=0", "title");
+	await win.waitForTimeout(500);
+
+	assert.ok(server.requests.some((request) => request.includes("ordering=title")));
+});
+
+test("the management page shows the tasks of the new API and survives a 403", async () => {
+	await go("#/manage");
+	await win.click('button:has-text("Tasks")');
+	await win.waitForSelector("tbody tr");
+	assert.match(await win.locator("tbody tr").first().innerText(), /scan\.pdf\s+SUCCESS/);
+
+	await win.click('button:has-text("Users")');
+	await win.waitForTimeout(500);
+	assert.ok(await win.locator(".banner").count(), "the user is told, not signed out");
+	await win.click('button:has-text("Trash")');
+	await win.waitForSelector("tbody tr");
+});
+
+test("a document shows the PDF, the versions and the notes", async () => {
+	await go("#/document/1");
+	await win.waitForSelector(".pdf-pages canvas", { timeout: 10000 });
+	assert.strictEqual(await win.locator('button:has-text("Latest")').count(), 1);
+	assert.strictEqual(await win.locator(".document-extras p").count(), 1);
+});
+
+test("the reminders come from the custom field", async () => {
+	await go("#/reminders");
+	await win.waitForSelector("tbody tr");
+	assert.strictEqual(await win.locator("tbody tr").count(), 1);
+});
+
+test("no errors in the console except the expected 403", () => {
+	assert.deepStrictEqual(
+		errors.filter((message) => !message.includes("403")),
+		[]
+	);
+});

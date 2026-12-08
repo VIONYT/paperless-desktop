@@ -92,7 +92,14 @@ class Header extends React.Component {
 		const className = "btn btn-default" + (this.state.active === id ? " active" : "");
 
 		return (
-			<Link key={id} className={className} title={t("nav." + id)} to={route}>
+			<Link
+				key={id}
+				className={className}
+				title={t("nav." + id)}
+				aria-label={t("nav." + id)}
+				aria-current={this.state.active === id ? "page" : null}
+				to={route}
+			>
 				<span className={"icon icon-" + icon} />
 			</Link>
 		);

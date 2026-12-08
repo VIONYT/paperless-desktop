@@ -32,7 +32,11 @@ class ResourceListItem extends React.Component {
 		return (
 			<tr>
 				<td>
-					<input type="checkbox" onChange={this.changeSelection.bind(this)} />
+					<input
+						type="checkbox"
+						aria-label={item.name}
+						onChange={this.changeSelection.bind(this)}
+					/>
 				</td>
 				{this.props.withColor ? (
 					<td>

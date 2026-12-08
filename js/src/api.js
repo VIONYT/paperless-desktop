@@ -21,6 +21,22 @@ export const normalizeHost = (value) => {
 	);
 };
 
+// A request that reads is tried again (twice) if the network or the server fails for a moment
+axios.interceptors.response.use(
+	(response) => response,
+	async (err) => {
+		const config = err.config;
+		const transient = !err.response || [502, 503, 504].includes(err.response.status);
+		const tries = (config && config.tries) || 0;
+		if (!config || config.method !== "get" || !transient || tries >= 2) throw err;
+
+		config.tries = tries + 1;
+		await new Promise((resolve) => window.setTimeout(resolve, 600 * config.tries));
+
+		return axios(config);
+	}
+);
+
 // REQUEST: axios request to the server, `config.url` is the path of the API, e.g. "/api/documents/"
 export const request = (config) =>
 	axios({

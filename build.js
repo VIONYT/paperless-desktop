@@ -10,9 +10,7 @@ const path = require("path");
 
 const dev = process.argv.includes("--dev") || process.argv.includes("--watch");
 
-const options = {
-	entryPoints: ["js/src/main.js"],
-	outfile: "js/build/bundle.js",
+const shared = {
 	bundle: true,
 	platform: "browser",
 	target: "chrome140",
@@ -24,6 +22,17 @@ const options = {
 	sourcemap: dev ? "inline" : false,
 	logLevel: "info"
 };
+
+const options = [
+	{ ...shared, entryPoints: ["js/src/main.js"], outfile: "js/build/bundle.js" },
+	// pdf.js is loaded when the first PDF is shown (js/src/pdfLoader.js)
+	{
+		...shared,
+		entryPoints: ["js/src/pdfjs.js"],
+		outfile: "js/build/pdfjs.js",
+		globalName: "pdfjsBundle"
+	}
+];
 
 // files of the dependencies that are loaded at runtime, next to the bundle
 const ASSETS = [["pdfjs-dist/build/pdf.worker.min.mjs", "pdf.worker.min.mjs"]];
@@ -41,10 +50,11 @@ const main = async () => {
 	copyAssets();
 
 	if (process.argv.includes("--watch")) {
-		const ctx = await esbuild.context(options);
-		await ctx.watch();
+		await Promise.all(
+			options.map((option) => esbuild.context(option).then((ctx) => ctx.watch()))
+		);
 	} else {
-		await esbuild.build(options);
+		await Promise.all(options.map((option) => esbuild.build(option)));
 	}
 };
 

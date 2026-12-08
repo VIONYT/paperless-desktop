@@ -122,6 +122,7 @@ class Manage extends React.Component {
 			return (
 				<input
 					type="checkbox"
+					aria-label={t("manage.col." + key)}
 					checked={!!item[key]}
 					onChange={(e) => this.patch(item, { [key]: e.target.checked })}
 				/>
@@ -230,6 +231,7 @@ class Manage extends React.Component {
 											<button
 												className="btn btn-mini btn-default"
 												title={t("manage.deleteForever")}
+												aria-label={t("manage.deleteForever")}
 												onClick={() => this.trashAction(item, "empty")}
 											>
 												<span className="icon icon-trash" />
@@ -241,6 +243,7 @@ class Manage extends React.Component {
 											<button
 												className="btn btn-mini btn-default"
 												title={t("common.delete")}
+												aria-label={t("common.delete")}
 												onClick={() => this.remove(item)}
 											>
 												<span className="icon icon-trash" />

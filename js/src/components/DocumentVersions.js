@@ -92,6 +92,7 @@ const DocumentVersions = ({ id, version, onVersion }) => {
 								type="button"
 								className="btn btn-mini btn-default"
 								title={t("common.delete")}
+								aria-label={t("common.delete")}
 								onClick={() => remove(item.id)}
 							>
 								<span className="icon icon-trash" />

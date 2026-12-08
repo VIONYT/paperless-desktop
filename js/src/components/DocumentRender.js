@@ -1,10 +1,7 @@
 import React from "react";
-import * as pdfjs from "pdfjs-dist";
+import { loadPdfjs } from "../pdfLoader";
 import { previewUrl, request } from "../api";
 import { t } from "../i18n";
-
-// the worker of pdf.js is copied next to the bundle by build.js
-pdfjs.GlobalWorkerOptions.workerSrc = "js/build/pdf.worker.min.mjs";
 
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|tiff?|bmp)$/i;
 
@@ -78,7 +75,11 @@ class DocumentRender extends React.Component {
 			params: this.props.version ? { version: this.props.version } : {},
 			responseType: "arraybuffer"
 		})
-			.then((result) => pdfjs.getDocument({ data: new Uint8Array(result.data) }).promise)
+			.then((result) =>
+				loadPdfjs().then(
+					(pdfjs) => pdfjs.getDocument({ data: new Uint8Array(result.data) }).promise
+				)
+			)
 			.then((pdf) => {
 				// the document was closed while it was loading
 				if (this.unmounted) return pdf.loadingTask.destroy();

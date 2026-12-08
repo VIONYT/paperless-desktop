@@ -19,6 +19,7 @@ class DocumentDetailRemindersItem extends Component {
 					<button
 						className="btn btn-mini btn-default"
 						title={t("reminders.remove")}
+						aria-label={t("reminders.remove")}
 						onClick={this.removeReminder.bind(this)}
 					>
 						<span className="icon icon-trash" />
