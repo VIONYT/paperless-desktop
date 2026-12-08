@@ -113,4 +113,4 @@ const sendDropped = (file) => {
 	});
 };
 
-module.exports = { startWatcher, sendDropped };
+module.exports = { startWatcher, sendDropped, scan };

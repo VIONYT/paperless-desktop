@@ -1,6 +1,6 @@
 /* A document as a file on this computer, for Quick Look, the share menu and the default app
  * (where it can be printed). The file is downloaded from the active server to a temporary folder. */
-const { BrowserWindow, ShareMenu, net, shell } = require("electron");
+const { BrowserWindow, ShareMenu, app, net, shell } = require("electron");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -13,15 +13,25 @@ const SAFE_TYPES =
 
 const FOLDER = path.join(os.tmpdir(), "paperless-desktop");
 
+// the documents are private: they are removed when the app quits (and what a crash left behind)
+const removeFiles = () => fs.rmSync(FOLDER, { recursive: true, force: true });
+removeFiles();
+app.on("will-quit", removeFiles);
+
 // the name of the file the server suggests, without any folders
 const fileName = (id, response) => {
 	const match = /filename\*?=(?:UTF-8'')?"?([^";]+)/i.exec(
 		response.headers.get("content-disposition") || ""
 	);
 
-	const name = path.basename(match ? decodeURIComponent(match[1]) : id + ".pdf");
+	let name = id + ".pdf";
+	try {
+		if (match) name = path.basename(decodeURIComponent(match[1]));
+	} catch {
+		// a broken name (e.g. a lone "%") keeps the default
+	}
 
-	return name === "." || name === ".." ? id + ".pdf" : name;
+	return name === "." || name === ".." || name === "" ? id + ".pdf" : name;
 };
 
 // downloads the document, resolves to the path of the file or null
@@ -53,8 +63,9 @@ const showDocument = async (event, args) => {
 	const window = BrowserWindow.fromWebContents(event.sender);
 	if (args.action === "quicklook" && process.platform === "darwin") window.previewFile(file);
 	else if (args.action === "share" && process.platform === "darwin")
-		new ShareMenu({ filePaths: [file] }).popup({ window });
-	else if (args.action === "open" && SAFE_TYPES.test(file)) await shell.openPath(file);
+		new ShareMenu({ filePaths: [file] }).popup();
+	else if (args.action === "open" && SAFE_TYPES.test(file))
+		return (await shell.openPath(file)) === "";
 	else if (args.action === "open") return false;
 
 	return true;

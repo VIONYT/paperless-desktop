@@ -33,7 +33,10 @@ const updateTray = (language) => {
 		const image = nativeImage.createFromPath(path.join(__dirname, "..", "icon.png"));
 		tray = new Tray(image.resize({ width: 18, height: 18 }));
 		tray.setToolTip(app.name);
-		tray.on("drop-files", (event, files) => files.forEach(sendDropped));
+		tray.on("drop-files", (event, files) => {
+			windows.showMainWindow();
+			files.forEach(sendDropped);
+		});
 	}
 
 	tray.setContextMenu(buildMenu(language));
