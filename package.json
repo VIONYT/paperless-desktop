@@ -1,6 +1,6 @@
 {
 	"name": "paperless-desktop",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"private": true,
 	"description": "Desktop app (native Apple Silicon) that uses the paperless-ngx API to manage your documents",
 	"main": "main.js",
