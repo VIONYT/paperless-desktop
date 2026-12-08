@@ -97,3 +97,11 @@ test("isHttpUrl accepts only http and https addresses", () => {
 	assert.ok(!isHttpUrl("javascript:alert(1)"));
 	assert.ok(!isHttpUrl(null));
 });
+
+test("isNewer compares versions", () => {
+	const { isNewer } = require("../main/updates");
+	assert.ok(isNewer("v0.2.0", "0.1.0"));
+	assert.ok(isNewer("1.0.0", "0.9.9"));
+	assert.ok(!isNewer("v0.1.0", "0.1.0"));
+	assert.ok(!isNewer("0.0.9", "0.1.0"));
+});
