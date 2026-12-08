@@ -1,5 +1,6 @@
 import { Actions, createActions } from "../flux.mjs";
 import { request } from "../api";
+import { filterParams } from "../filters.mjs";
 
 // RELOAD DOCUMENTS: loads the changed documents again, the list shows the changes without a new page load
 const reloadDocuments = (actions, ids) =>
@@ -27,23 +28,16 @@ class DocumentsActions extends Actions {
 		);
 	}
 
-	// GET DOCS
-	// correspondent and tag are the ids that are used as a filter
-	getDocuments(correspondent, tag, page = 1) {
+	// GET DOCS: `filters` are the filters of the list (see filters.mjs)
+	getDocuments(filters = {}, page = 1) {
 		this.actions.setLoading(true);
 
-		const params = { ordering: "-created", page: page };
-		if (correspondent) params.correspondent__id = correspondent;
-		if (tag) params.tags__id__all = tag;
-
-		request({ method: "get", url: "/api/documents/", params: params })
-			.then((result) => {
-				return this.actions.getDocumentsSuccess({
-					data: result.data,
-					correspondent: correspondent,
-					tag: tag
-				});
-			})
+		request({
+			method: "get",
+			url: "/api/documents/",
+			params: { ...filterParams(filters), page: page }
+		})
+			.then((result) => this.actions.getDocumentsSuccess({ data: result.data, filters }))
 			.catch(this.actions.getDocumentsFail);
 	}
 
@@ -56,8 +50,7 @@ class DocumentsActions extends Actions {
 			.then((result) => {
 				return this.actions.getDocumentsSuccess({
 					data: result.data,
-					correspondent: null,
-					tag: null
+					filters: { query: query }
 				});
 			})
 			.catch(this.actions.getDocumentsFail);

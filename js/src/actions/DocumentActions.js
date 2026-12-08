@@ -2,7 +2,7 @@ import { Actions, createActions } from "../flux.mjs";
 import { request } from "../api";
 
 // the fields of a document the user can edit in the app
-const EDITABLE_FIELDS = ["title", "content", "correspondent", "tags", "created"];
+const EDITABLE_FIELDS = ["title", "content", "correspondent", "document_type", "tags", "created"];
 
 // DOCUMENT ACTIONS
 class DocumentActions extends Actions {

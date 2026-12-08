@@ -1,6 +1,7 @@
 import React from "react";
 import TagsInput from "./TagsInput";
 import CorrespondentSelect from "./CorrespondentSelect";
+import DocumentTypeSelect from "./DocumentTypeSelect";
 import DocumentDetailReminders from "./DocumentDetailReminders";
 import { isDateOnly, toLocalInput } from "../dates";
 import { t } from "../i18n";
@@ -45,6 +46,16 @@ class DocumentDetailForm extends React.Component {
 				<div className="form-group">
 					<label>{t("document.correspondent")}</label>
 					<CorrespondentSelect value={doc.correspondent} onChange={change} />
+				</div>
+
+				<div className="form-group">
+					<label>{t("document.documentType")}</label>
+					<DocumentTypeSelect
+						className="form-control"
+						value={doc.document_type}
+						emptyLabel={t("document.select")}
+						onChange={(value) => change({ target: { name: "document_type", value } })}
+					/>
 				</div>
 
 				<div className="form-group">

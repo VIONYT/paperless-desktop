@@ -13,7 +13,9 @@ import SelectionBar from "../components/SelectionBar";
 import { setContext } from "../context";
 import { nextSelection, commonCorrespondent, commonTags } from "../selection.mjs";
 import { runDocumentCommand } from "../documentCommands";
+import ListFilters from "../components/ListFilters";
 import { request, isAuthError } from "../api";
+import { filterParams } from "../filters.mjs";
 import { tagsById } from "../utils";
 import { onRetry } from "../errors";
 import { t } from "../i18n";
@@ -23,21 +25,17 @@ import withRouter from "../withRouter";
 const unique = (documents) =>
 	documents.filter((doc, index) => documents.findIndex((d) => d.id === doc.id) === index);
 
-// the filters of the list as parameters of the API
-const filterParams = (correspondent, tag) => {
-	const params = {};
-	if (correspondent) params.correspondent__id = correspondent;
-	if (tag) params.tags__id__all = tag;
-
-	return params;
-};
-
 class Documents extends React.Component {
 	// CONSTRUCTOR
 	constructor(props) {
 		super(props);
+		const stored = DocumentsStore.getState().filters;
 		this.state = {
 			...DocumentsStore.getState(),
+			filters: {
+				...stored,
+				ordering: stored.ordering || localStorage.getItem("documents.ordering")
+			},
 			tags: TagsStore.getState().tags,
 			correspondents: CorrespondentsStore.getState().correspondents,
 			selection: [],
@@ -64,7 +62,7 @@ class Documents extends React.Component {
 			bus.on("loadAllDocuments", () => DocumentsActions.getDocuments()),
 			bus.on("searchDocuments", (data) => this.search(data.query)),
 			bus.on("command:selectAllDocuments", () => this.selectAll()),
-			onRetry(() => DocumentsActions.getDocuments(this.state.correspondent, this.state.tag))
+			onRetry(() => DocumentsActions.getDocuments(this.state.filters))
 		];
 
 		setContext({ list: true });
@@ -72,7 +70,7 @@ class Documents extends React.Component {
 		DocumentsStore.listen(this.onChange);
 		TagsStore.listen(this.onTagsChange);
 		CorrespondentsStore.listen(this.onCorrespondentsChange);
-		DocumentsActions.getDocuments(this.state.correspondent, this.state.tag);
+		DocumentsActions.getDocuments(this.state.filters);
 		this.restoreSelectedFilters();
 
 		const seconds = parseInt(localStorage.getItem("settings.documentsUpdateInterval") || 3, 10);
@@ -152,11 +150,9 @@ class Documents extends React.Component {
 
 	// RESTORE SELECTED FILTERS: the sidebar shows the filters that are still active
 	restoreSelectedFilters() {
-		if (this.state.correspondent !== null) {
-			bus.trigger("changeExternCorrespondent", { correspondent: this.state.correspondent });
-		}
-
-		if (this.state.tag !== null) bus.trigger("changeExternTag", { tag: this.state.tag });
+		const { correspondent, tag } = this.state.filters;
+		if (correspondent) bus.trigger("changeExternCorrespondent", { correspondent });
+		if (tag) bus.trigger("changeExternTag", { tag });
 	}
 
 	// SEARCH
@@ -168,36 +164,24 @@ class Documents extends React.Component {
 		bus.trigger("changeExternTag", {});
 	}
 
-	// SET TAG FILTER
-	setTagFilter(tag) {
+	// APPLY FILTERS: changes some filters and loads the list again
+	applyFilters(changes) {
 		this.clearSelection();
-		this.setState({ tag: tag });
-		DocumentsActions.getDocuments(this.state.correspondent, tag);
-	}
+		const filters = { ...this.state.filters, ...changes };
 
-	// SET CORRESPONDENT FILTER
-	setCorrespondentFilter(correspondent) {
-		this.clearSelection();
-		this.setState({ correspondent: correspondent });
-		DocumentsActions.getDocuments(correspondent, this.state.tag);
+		if (changes.ordering) localStorage.setItem("documents.ordering", changes.ordering);
+		this.setState({ filters: filters });
+		DocumentsActions.getDocuments(filters);
 	}
 
 	// LOAD MORE DOCUMENTS
 	loadMoreDocuments() {
-		DocumentsActions.getDocuments(
-			this.state.correspondent,
-			this.state.tag,
-			this.state.page + 1
-		);
+		DocumentsActions.getDocuments(this.state.filters, this.state.page + 1);
 	}
 
 	// CHECK FOR NEW DOCUMENTS: documents that were modified since the last check are put on top
 	checkForNewDocuments() {
-		const params = {
-			...filterParams(this.state.correspondent, this.state.tag),
-			ordering: "-modified",
-			page: 1
-		};
+		const params = { ...filterParams(this.state.filters), ordering: "-modified", page: 1 };
 
 		request({ method: "get", url: "/api/documents/", params: params })
 			.then((result) => this.addFreshDocuments(result.data.results))
@@ -227,10 +211,14 @@ class Documents extends React.Component {
 		return (
 			<div className="pane-group">
 				<Sidebar
-					setTagFilter={this.setTagFilter.bind(this)}
-					setCorrespondentFilter={this.setCorrespondentFilter.bind(this)}
+					setTagFilter={(tag) => this.applyFilters({ tag })}
+					setCorrespondentFilter={(correspondent) => this.applyFilters({ correspondent })}
 				/>
 				<div className="pane">
+					<ListFilters
+						filters={{ ordering: "-created", ...this.state.filters }}
+						onChange={this.applyFilters.bind(this)}
+					/>
 					{selection.length > 0 ? (
 						<SelectionBar
 							count={selection.length}

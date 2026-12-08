@@ -8,8 +8,7 @@ class DocumentsStore extends Store {
 		super();
 		this.bindActions(DocumentsActions);
 		this.documents = [];
-		this.correspondent = null;
-		this.tag = null;
+		this.filters = {};
 		this.isLoading = true;
 		this.page = 0;
 		this.next = null;
@@ -29,14 +28,13 @@ class DocumentsStore extends Store {
 	// GET DOCUMENTS SUCCESS
 	getDocumentsSuccess(result) {
 		// another filter than before starts with an empty list
-		if (this.correspondent !== result.correspondent || this.tag !== result.tag) {
+		if (JSON.stringify(this.filters) !== JSON.stringify(result.filters)) {
 			this.resetDocuments();
 		}
 
 		this.documents = this.documents.concat(result.data.results);
 		this.page += 1;
-		this.correspondent = result.correspondent;
-		this.tag = result.tag;
+		this.filters = result.filters;
 		this.isLoading = false;
 		this.next = result.data.next;
 	}
