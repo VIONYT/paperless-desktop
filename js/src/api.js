@@ -11,9 +11,6 @@ export const MAX_PAGE_SIZE = 100000;
 // GET HOST: the URL of the server, without a trailing slash
 export const getHost = () => (localStorage.getItem("settings.host") || "").replace(/\/+$/, "");
 
-// GET TOKEN
-export const getToken = () => localStorage.getItem("settings.auth.token");
-
 // NORMALIZE HOST: adds a scheme if missing and removes trailing slashes
 export const normalizeHost = (value) => {
 	const host = (value || "").trim();

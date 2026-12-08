@@ -52,6 +52,9 @@ contextBridge.exposeInMainWorld("native", {
 	showError: (title, message) => ipcRenderer.invoke("showError", title, message),
 
 	// resolves to true if the user confirmed
+	// resolves to the address of the server if a sign in is saved, otherwise to null
+	session: () => ipcRenderer.invoke("session"),
+
 	confirm: (args) => ipcRenderer.invoke("confirm", args),
 
 	// opens the sign in page of the server, resolves to an API token (null if the window is closed)

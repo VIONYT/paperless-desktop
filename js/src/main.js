@@ -16,6 +16,7 @@ if (window.native.platform === "darwin") document.documentElement.classList.add(
 
 applyTheme();
 applyLanguage();
-restoreSignIn();
-
-createRoot(document.getElementById("app")).render(<RouterProvider router={router} />);
+// the router starts when it is known whether the user is signed in
+restoreSignIn().finally(() =>
+	createRoot(document.getElementById("app")).render(<RouterProvider router={router} />)
+);

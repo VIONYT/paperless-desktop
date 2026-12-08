@@ -1,7 +1,7 @@
 /* The messages of the renderer. Every message is checked before it is used. */
 const { app, BrowserWindow, dialog, ipcMain, nativeTheme } = require("electron");
 const locales = require("../locales");
-const { setAuth, getAuth } = require("./auth");
+const { setAuth, getAuth, loadAuth } = require("./auth");
 const { setLanguage, setContext } = require("./menu");
 const { popupContextMenu } = require("./contextMenu");
 const {
@@ -78,6 +78,7 @@ const confirm = async (event, args) => {
 let language = "system";
 
 const registerIpc = () => {
+	loadAuth();
 	ipcMain.on("login", (event, arg) => setAuth(arg));
 	ipcMain.on("setLanguage", (event, lang) => {
 		language = lang;
@@ -102,6 +103,8 @@ const registerIpc = () => {
 	forward("correspondentAdd", "correspondentAdded");
 
 	ipcMain.handle("showError", showError);
+	// the address of the server of the saved sign in (the token stays in the main process)
+	ipcMain.handle("session", () => (getAuth() ? getAuth().host : null));
 	ipcMain.handle("confirm", confirm);
 	ipcMain.handle("oauthLogin", (event, host) => isHttpUrl(host) && oauthLogin(host));
 };
