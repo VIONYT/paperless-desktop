@@ -915,3 +915,8 @@ html.vibrancy body:not(:has(.window)) {
 	width: auto;
 	min-width: 0;
 }
+
+.selectable {
+	-webkit-user-select: text;
+	user-select: text;
+}

@@ -172,6 +172,10 @@ class Documents extends React.Component {
 		if (changes.ordering) localStorage.setItem("documents.ordering", changes.ordering);
 		this.setState({ filters: filters });
 		DocumentsActions.getDocuments(filters);
+
+		// the sidebar shows the chosen correspondent and tag, also after a saved view
+		bus.trigger("changeExternCorrespondent", { correspondent: filters.correspondent });
+		bus.trigger("changeExternTag", { tag: filters.tag });
 	}
 
 	// LOAD MORE DOCUMENTS
@@ -226,6 +230,15 @@ class Documents extends React.Component {
 							onSelectAll={this.selectAll.bind(this)}
 							onClear={this.clearSelection.bind(this)}
 							onMenu={(kind) => this.showMenu(selection, kind)}
+							onMerge={() =>
+								DocumentsActions.bulkEdit(selection, "merge", {
+									metadata_document_id: selection[0],
+									delete_originals: false
+								})
+							}
+							onRotate={() =>
+								DocumentsActions.bulkEdit(selection, "rotate", { degrees: 90 })
+							}
 							onDelete={() =>
 								runDocumentCommand(
 									{ action: "delete", documentIds: selection },

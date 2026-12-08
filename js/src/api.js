@@ -48,7 +48,13 @@ export const isAuthError = (err) =>
 	!!(err && err.response && (err.response.status === 401 || err.response.status === 403));
 
 // URLS of a document: the thumbnail, the preview (PDF or image) and the original file
-export const thumbnailUrl = (id) => getHost() + "/api/documents/" + id + "/thumb/";
+// `version` (the date of the last change) makes a changed thumbnail, e.g. after rotating, load again
+export const thumbnailUrl = (id, version = "") =>
+	getHost() +
+	"/api/documents/" +
+	id +
+	"/thumb/" +
+	(version ? "?v=" + encodeURIComponent(version) : "");
 
 export const previewUrl = (id) => getHost() + "/api/documents/" + id + "/preview/";
 
