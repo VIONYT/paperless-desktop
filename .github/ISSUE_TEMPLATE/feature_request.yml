@@ -21,7 +21,7 @@ body:
           options:
               - Yes (it is in the web interface)
               - I do not know
-              - No
+              - "No"
     - type: textarea
       id: other
       attributes:
