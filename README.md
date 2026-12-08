@@ -178,7 +178,7 @@ To add a language, copy `locales/en.json` to `locales/<code>.json`, translate th
 
 ## Development
 
-You need Node.js 22.22 or newer.
+You need Node.js 26 or newer.
 
 ```bash
 npm install

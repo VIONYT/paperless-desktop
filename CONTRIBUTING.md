@@ -4,7 +4,7 @@ Thanks for helping. Small, focused pull requests are the easiest to review.
 
 ## Set up
 
-You need Node.js 22.22 or newer.
+You need Node.js 26 or newer.
 
 ```bash
 npm install
