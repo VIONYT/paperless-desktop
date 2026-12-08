@@ -38,8 +38,9 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 
 - Lists of **tags** and **correspondents** with in-place editing of name, match and matching algorithm
   (none, any, all, literal, regular expression, fuzzy, auto), colors for tags, adding and deleting several at once.
-- **Reminders** for documents with a notification at the due time. paperless-ngx has no reminders, so they are stored in the
-  app (per server) and only appear on this Mac.
+- **Reminders** for documents with a notification on the day. paperless-ngx has no reminders, so they are stored on the server
+  in a date field "Reminder" of the document (one per document) and appear on every Mac.
+- **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, and the tasks of the server.
 - A view of the **log** of the server.
 
 ### Made for the Mac
@@ -58,6 +59,7 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 | ------------- | ------------------------------------------ |
 | `⌘1` ... `⌘4` | Documents, correspondents, tags, reminders |
 | `⌘5`          | Log                                        |
+| `⌘6`          | Management                                 |
 | `⌘,`          | Settings                                   |
 | `⌘O`          | Upload documents                           |
 | `⌘S`          | Save the document                          |

@@ -10,6 +10,14 @@
 - Watched folder: documents in a folder (e.g. from a scanner) are uploaded and moved to the subfolder "Uploaded".
 - Check for updates at the start and in the app menu, with a link to the download of the new release.
 
+- Management page (`⌘6`): document types, storage paths, custom fields, users and groups (add, edit in place, delete),
+  and the list of the tasks of the server. Users and groups need the rights on the server.
+
+### Changed
+
+- Reminders are stored on the server in a date field "Reminder" of the document, so every Mac sees them (one reminder per
+  document, due in the morning of the day, no note). Reminders that older versions stored in the app are not moved.
+
 ### Security
 
 - The API token is kept encrypted in the keychain of the system (Electron `safeStorage`), no longer in the storage of the app.

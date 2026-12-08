@@ -101,7 +101,8 @@ const buildMenu = () => {
 				go("nav.tags", "/tags", "CmdOrCtrl+3"),
 				go("nav.reminders", "/reminders", "CmdOrCtrl+4"),
 				{ type: "separator" },
-				go("nav.logs", "/logs", "CmdOrCtrl+5")
+				go("nav.logs", "/logs", "CmdOrCtrl+5"),
+				go("nav.manage", "/manage", "CmdOrCtrl+6")
 			]
 		},
 		{ role: "windowMenu" }

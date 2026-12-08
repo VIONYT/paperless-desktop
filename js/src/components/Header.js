@@ -13,6 +13,7 @@ const NAVIGATION = [
 		["reminders", "/reminders", "bell"]
 	],
 	[
+		["manage", "/manage", "archive"],
 		["settings", "/settings", "cog"],
 		["logs", "/logs", "menu"]
 	]
