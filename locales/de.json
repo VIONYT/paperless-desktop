@@ -93,6 +93,8 @@
 	"documents.filter.to": "Erstellt bis",
 	"documents.filter.reset": "Zurücksetzen",
 	"document.documentType": "Dokumenttyp",
+	"documents.filter.allPaths": "Alle Speicherpfade",
+	"document.storagePath": "Speicherpfad",
 	"documents.loading": "Lädt...",
 	"documents.dropFiles": "Dateien zum Hochladen ablegen",
 	"documents.upload": "Dokumente hochladen",

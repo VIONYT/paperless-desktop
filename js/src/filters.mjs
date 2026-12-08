@@ -1,5 +1,5 @@
 // The filters of the document list as parameters of the API of paperless-ngx.
-// filters: { correspondent, tag, documentType, from, to, ordering } (all optional, ids and dates)
+// filters: { correspondent, tag, documentType, storagePath, from, to, ordering } (all optional, ids and dates)
 
 export const ORDERINGS = ["-created", "created", "-added", "added", "title", "-title"];
 
@@ -10,6 +10,7 @@ export const filterParams = (filters = {}) => {
 	if (filters.correspondent) params.correspondent__id = filters.correspondent;
 	if (filters.tag) params.tags__id__all = filters.tag;
 	if (filters.documentType) params.document_type__id = filters.documentType;
+	if (filters.storagePath) params.storage_path__id = filters.storagePath;
 	if (filters.from) params.created__date__gte = filters.from;
 	if (filters.to) params.created__date__lte = filters.to;
 
@@ -18,4 +19,4 @@ export const filterParams = (filters = {}) => {
 
 // is a filter besides the sidebar (type, dates) active?
 export const hasExtraFilter = (filters = {}) =>
-	!!(filters.documentType || filters.from || filters.to);
+	!!(filters.documentType || filters.storagePath || filters.from || filters.to);

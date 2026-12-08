@@ -1,5 +1,5 @@
 import React from "react";
-import DocumentTypeSelect from "./DocumentTypeSelect";
+import ResourceSelect from "./ResourceSelect";
 import { ORDERINGS, hasExtraFilter } from "../filters.mjs";
 import { t } from "../i18n";
 
@@ -30,18 +30,28 @@ const ListFilters = ({ filters, onChange }) => {
 					</option>
 				))}
 			</select>
-			<DocumentTypeSelect
+			<ResourceSelect
+				url="/api/document_types/"
 				className="form-control"
 				value={filters.documentType}
 				emptyLabel={t("documents.filter.allTypes")}
 				onChange={(documentType) => onChange({ documentType })}
+			/>
+			<ResourceSelect
+				url="/api/storage_paths/"
+				className="form-control"
+				value={filters.storagePath}
+				emptyLabel={t("documents.filter.allPaths")}
+				onChange={(storagePath) => onChange({ storagePath })}
 			/>
 			{date("from")}
 			{date("to")}
 			{hasExtraFilter(filters) ? (
 				<button
 					className="btn btn-default"
-					onClick={() => onChange({ documentType: null, from: null, to: null })}
+					onClick={() =>
+						onChange({ documentType: null, storagePath: null, from: null, to: null })
+					}
 				>
 					{t("documents.filter.reset")}
 				</button>

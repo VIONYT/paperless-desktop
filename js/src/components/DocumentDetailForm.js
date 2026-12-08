@@ -1,7 +1,7 @@
 import React from "react";
 import TagsInput from "./TagsInput";
 import CorrespondentSelect from "./CorrespondentSelect";
-import DocumentTypeSelect from "./DocumentTypeSelect";
+import ResourceSelect from "./ResourceSelect";
 import DocumentDetailReminders from "./DocumentDetailReminders";
 import { isDateOnly, toLocalInput } from "../dates";
 import { t } from "../i18n";
@@ -50,11 +50,23 @@ class DocumentDetailForm extends React.Component {
 
 				<div className="form-group">
 					<label>{t("document.documentType")}</label>
-					<DocumentTypeSelect
+					<ResourceSelect
+						url="/api/document_types/"
 						className="form-control"
 						value={doc.document_type}
 						emptyLabel={t("document.select")}
 						onChange={(value) => change({ target: { name: "document_type", value } })}
+					/>
+				</div>
+
+				<div className="form-group">
+					<label>{t("document.storagePath")}</label>
+					<ResourceSelect
+						url="/api/storage_paths/"
+						className="form-control"
+						value={doc.storage_path}
+						emptyLabel={t("document.select")}
+						onChange={(value) => change({ target: { name: "storage_path", value } })}
 					/>
 				</div>
 

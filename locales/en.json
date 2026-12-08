@@ -93,6 +93,8 @@
 	"documents.filter.to": "Created until",
 	"documents.filter.reset": "Reset",
 	"document.documentType": "Document type",
+	"documents.filter.allPaths": "All storage paths",
+	"document.storagePath": "Storage path",
 	"documents.loading": "Loading...",
 	"documents.dropFiles": "Drop files to upload them",
 	"documents.upload": "Upload documents",

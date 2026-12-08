@@ -1,9 +1,10 @@
 import React from "react";
 import { request, MAX_PAGE_SIZE } from "../api";
 
-// A drop down with the document types of the server. `emptyLabel` is the entry for "no type".
-// props: { value, onChange(id or null), emptyLabel, className }
-class DocumentTypeSelect extends React.Component {
+// A drop down with the items of a list of the server (document types, storage paths, ...).
+// `emptyLabel` is the entry for "none".
+// props: { url, value, onChange(id or null), emptyLabel, className }
+class ResourceSelect extends React.Component {
 	constructor(props) {
 		super(props);
 		this.state = { types: [] };
@@ -12,7 +13,7 @@ class DocumentTypeSelect extends React.Component {
 	componentDidMount() {
 		request({
 			method: "get",
-			url: "/api/document_types/",
+			url: this.props.url,
 			params: { ordering: "name", page_size: MAX_PAGE_SIZE }
 		})
 			.then((result) => this.setState({ types: result.data.results || [] }))
@@ -39,4 +40,4 @@ class DocumentTypeSelect extends React.Component {
 	}
 }
 
-export default DocumentTypeSelect;
+export default ResourceSelect;
