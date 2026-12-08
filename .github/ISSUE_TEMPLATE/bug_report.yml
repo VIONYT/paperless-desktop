@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+    - type: markdown
+      attributes:
+          value: |
+              Thanks for the report. Please do not post tokens, passwords or private documents.
+              A security problem? Use the private reporting described in SECURITY.md in the repository instead.
+    - type: textarea
+      id: what
+      attributes:
+          label: What happened?
+          description: What did you do, what did you expect, what happened instead? Screenshots help.
+      validations:
+          required: true
+    - type: textarea
+      id: steps
+      attributes:
+          label: Steps to reproduce
+          placeholder: |
+              1. Open ...
+              2. Click ...
+    - type: input
+      id: app
+      attributes:
+          label: Version of Paperless Desktop
+          description: Shown in the app menu under "About Paperless" or in the name of the zip.
+          placeholder: "0.2.0"
+      validations:
+          required: true
+    - type: input
+      id: server
+      attributes:
+          label: Version of paperless-ngx
+          placeholder: "2.20.0"
+      validations:
+          required: true
+    - type: dropdown
+      id: mac
+      attributes:
+          label: Mac
+          options: [Apple Silicon (arm64), Intel (x64), Universal build, Not sure]
+      validations:
+          required: true
+    - type: input
+      id: macos
+      attributes:
+          label: macOS version
+          placeholder: "26.1"
+    - type: textarea
+      id: log
+      attributes:
+          label: Log or error message
+          description: Start the app from the Terminal with `/Applications/Paperless.app/Contents/MacOS/Paperless` to see messages.
+          render: shell
