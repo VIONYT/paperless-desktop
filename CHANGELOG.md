@@ -28,8 +28,16 @@
   default app to print it.
 - The trash of paperless-ngx (2.15 and newer) in the management page: restore or delete for good.
 
+- French and Spanish.
+- The release also contains a universal zip (one app for Apple Silicon and Intel).
+- An end-to-end test (`npm run test:e2e`) starts the real app against a mock server.
+
 ### Changed
 
+- pdf.js is loaded when the first PDF is shown, the app starts with 570 KB of code instead of 1 MB.
+- Reading requests are tried again (twice) when the network or the server fails for a moment; without a network a banner says
+  so, and everything loads again when the network is back.
+- Labels for VoiceOver on the buttons that only have an icon, the toolbar marks the current page.
 - Works with the tasks of the current API (version 10: paginated, lower case status, file name and result in
   `input_data` and `result_data`) as well as the old ones, so the upload widget follows the processing again.
 - Rotating and merging use their own endpoints (API version 10) and the bulk edit endpoint on older servers.

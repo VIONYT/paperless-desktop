@@ -8,7 +8,9 @@
 
 const languages = {
 	en: require("./en.json"),
-	de: require("./de.json")
+	de: require("./de.json"),
+	fr: require("./fr.json"),
+	es: require("./es.json")
 };
 
 const FALLBACK = "en";

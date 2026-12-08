@@ -58,7 +58,7 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 - **Translucent sidebar** (vibrancy) and a flat design, **Dark Mode** that follows the system (or is set in the settings).
 - Tabs for open documents, **notifications**, errors in a **banner** with a button to try again.
 - **Accessibility**: visible keyboard focus, readable contrast in light and dark, items can be reached with the keyboard.
-- **English and German**, the language follows macOS (see [Languages](#languages)).
+- **English, German, French and Spanish**, the language follows macOS (see [Languages](#languages)).
 
 ### Shortcuts
 
@@ -89,8 +89,8 @@ For a server that is not on your own computer use `https://`, the app asks befor
 
 ### Pre-built executables
 
-Every [release](https://github.com/VIONYT/paperless-desktop/releases) contains a zip for Apple Silicon (`arm64`) and one
-for Intel (`x64`), and a file with the checksums. Unpack it and move `Paperless.app` to your Applications folder.
+Every [release](https://github.com/VIONYT/paperless-desktop/releases) contains a zip for Apple Silicon (`arm64`), one
+for Intel (`x64`), a `universal` one for both, and a file with the checksums. Unpack it and move `Paperless.app` to your Applications folder.
 
 The app checks at the start whether a newer release exists and offers its download page (also in the app menu). Automatic
 installation of updates needs a signed app, see [Releases](#releases).
@@ -117,7 +117,7 @@ $ codesign --force --deep --sign - /Applications/Paperless.app
 
 ## Languages
 
-The app is available in English and German. It follows the language of macOS, the language can be changed in the settings.
+The app is available in English, German, French and Spanish. It follows the language of macOS, the language can be changed in the settings.
 To add a language, copy `locales/en.json` to `locales/<code>.json`, translate the values and register the file in
 `locales/index.js`. Missing texts are shown in English. `npm test` checks that all languages have all texts.
 
@@ -129,6 +129,7 @@ Needs Node.js 22.22 or newer.
 $ npm install
 $ npm start          # builds with source maps and starts the app
 $ npm test           # unit tests and lint
+$ npm run test:e2e   # starts the app against a mock server (needs a display)
 ```
 
 ### Structure
