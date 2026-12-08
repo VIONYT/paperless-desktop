@@ -18,6 +18,8 @@
 - Icon in the menu bar of macOS: show the app, upload, search, and files can be dropped on the icon to upload them.
 - Offline: the last list of documents is shown when the server can not be reached, thumbnails are cached for a week.
 
+- Document versions (paperless-ngx with API version 10): show an older version, upload a new one, name versions and delete
+  them. Servers without versions do not show the section.
 - Storage paths: filter the list and choose the path of a document.
 - Saved views: the filters and the sorting of the list can be saved under a name (per server).
 - Notes on documents, similar documents and a share link (copied to the clipboard) in the document view.
@@ -28,6 +30,9 @@
 
 ### Changed
 
+- Works with the tasks of the current API (version 10: paginated, lower case status, file name and result in
+  `input_data` and `result_data`) as well as the old ones, so the upload widget follows the processing again.
+- Rotating and merging use their own endpoints (API version 10) and the bulk edit endpoint on older servers.
 - Reminders are stored on the server in a date field "Reminder" of the document, so every Mac sees them (one reminder per
   document, due in the morning of the day, no note). Reminders that older versions stored in the app are not moved.
 

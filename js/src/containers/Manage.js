@@ -3,6 +3,7 @@ import InlineText from "../components/InlineText";
 import InlineSelect from "../components/InlineSelect";
 import { matchingAlgorithms } from "../components/matching";
 import { KINDS, itemsOf } from "../manageKinds";
+import { tasksOf } from "../tasks.mjs";
 import bus from "../bus";
 import { request, MAX_PAGE_SIZE } from "../api";
 import { confirmDelete } from "../dialogs";
@@ -45,7 +46,12 @@ class Manage extends React.Component {
 		const params = kind === "tasks" ? {} : { page_size: MAX_PAGE_SIZE };
 
 		request({ method: "get", url: KINDS[kind].url, params })
-			.then((result) => this.setState({ items: itemsOf(result.data), kind }))
+			.then((result) =>
+				this.setState({
+					items: kind === "tasks" ? tasksOf(result.data) : itemsOf(result.data),
+					kind
+				})
+			)
 			.catch((err) => this.fail(err, "manage.loadFailed", true));
 	}
 

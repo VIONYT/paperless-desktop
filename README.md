@@ -20,6 +20,7 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 - **New documents appear by themselves**, the list checks the server in the interval you set in the settings.
 - **Document view** with the PDF (rendered with [pdf.js](https://mozilla.github.io/pdf.js/)) or the image next to a form for
   title, correspondent, content, tags and date. Save, download the file, delete or add a reminder from the toolbar.
+- **Versions** of a document: show, upload, name and delete them.
 - **Notes**, **similar documents** and a **share link** in the document view; **share** (macOS menu) and **open to print**.
 - **Quick Look**: the space bar previews the selected document.
 - **Multiple selection**: `⌘`-click or the check mark at the thumbnail selects, `⇧`-click selects a range,
@@ -108,7 +109,9 @@ $ codesign --force --deep --sign - /Applications/Paperless.app
 - Thumbnails, preview and download use `/api/documents/<id>/thumb|preview|download/`.
 - Uploads go to `/api/documents/post_document/`, the processing is followed at `/api/tasks/`.
 - Search uses the full text search (`?query=`), the sidebar filters use `correspondent__id` / `tags__id__all`.
-- Changes of several documents use `/api/documents/bulk_edit/`.
+- Changes of several documents use `/api/documents/bulk_edit/`; rotating and merging use `/api/documents/rotate/` and `/merge/`
+  (API version 10), the bulk edit endpoint on older servers.
+- Versions of a document: `?version=<id>` for preview and download, `update_version/` and `versions/<id>/`.
 - The log view shows the `paperless` log (`/api/logs/`), you need to be a superuser to see it.
 - Dates work with the date time of older versions and the plain date of paperless-ngx 2.16 and newer.
 

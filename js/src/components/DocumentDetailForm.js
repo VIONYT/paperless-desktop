@@ -2,6 +2,7 @@ import React from "react";
 import TagsInput from "./TagsInput";
 import CorrespondentSelect from "./CorrespondentSelect";
 import ResourceSelect from "./ResourceSelect";
+import DocumentVersions from "./DocumentVersions";
 import DocumentDetailExtras from "./DocumentDetailExtras";
 import DocumentDetailReminders from "./DocumentDetailReminders";
 import { isDateOnly, toLocalInput } from "../dates";
@@ -106,6 +107,12 @@ class DocumentDetailForm extends React.Component {
 					<label>{t("document.reminders")}</label>
 					<DocumentDetailReminders doc={doc} />
 				</div>
+
+				<DocumentVersions
+					id={doc.id}
+					version={this.props.version}
+					onVersion={this.props.onVersion}
+				/>
 
 				<DocumentDetailExtras id={doc.id} />
 			</form>

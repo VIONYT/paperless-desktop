@@ -56,7 +56,19 @@ export const thumbnailUrl = (id, version = "") =>
 	"/thumb/" +
 	(version ? "?v=" + encodeURIComponent(version) : "");
 
-export const previewUrl = (id) => getHost() + "/api/documents/" + id + "/preview/";
+// a query string for the options of a document URL, e.g. "?original=true&version=3"
+const query = (options) => {
+	const params = new URLSearchParams(Object.entries(options).filter(([, value]) => value));
+	return params.size > 0 ? "?" + params : "";
+};
 
-export const downloadUrl = (id, original) =>
-	getHost() + "/api/documents/" + id + "/download/" + (original ? "?original=true" : "");
+// `version`: the id of a version of the document, the latest one if there is none
+export const previewUrl = (id, version) =>
+	getHost() + "/api/documents/" + id + "/preview/" + query({ version });
+
+export const downloadUrl = (id, original, version) =>
+	getHost() +
+	"/api/documents/" +
+	id +
+	"/download/" +
+	query({ original: original && "true", version });

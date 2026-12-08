@@ -57,13 +57,28 @@ class DocumentsActions extends Actions {
 	}
 
 	// BULK EDIT: changes or deletes several documents at once, `method` is one of the methods of
-	// paperless-ngx: "delete", "set_correspondent" or "modify_tags" (see the parameters there)
+	// paperless-ngx: "delete", "set_correspondent", "modify_tags", "rotate" or "merge" (see the
+	// parameters there). Rotating and merging have their own endpoints since API version 10, older
+	// servers only know them at the bulk edit endpoint.
 	bulkEdit(ids, method, parameters = {}) {
-		request({
-			method: "post",
-			url: "/api/documents/bulk_edit/",
-			data: { documents: ids, method: method, parameters: parameters }
-		})
+		const legacy = () =>
+			request({
+				method: "post",
+				url: "/api/documents/bulk_edit/",
+				data: { documents: ids, method: method, parameters: parameters }
+			});
+		const own = ["rotate", "merge"].includes(method);
+
+		(own
+			? request({
+					method: "post",
+					url: "/api/documents/" + method + "/",
+					data: { documents: ids, ...parameters }
+				}).catch((err) =>
+					err.response && err.response.status === 404 ? legacy() : Promise.reject(err)
+				)
+			: legacy()
+		)
 			.then(() =>
 				method === "delete"
 					? this.actions.deleteDocumentsSuccess(ids)
