@@ -15,13 +15,16 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 
 - **Document list** with thumbnails, tag dots, the creation date and endless scrolling. Long titles are cut at 1.5 lines.
 - **Sorting** (creation date, added, title) and filters for the **document type** and the **creation date** above the list.
+- **Saved views** keep the filters (type, storage path, dates) and the sorting under a name.
 - **Search** in the full text of all documents (`⌘F`), filter by **correspondent** or **tag** in the sidebar.
 - **New documents appear by themselves**, the list checks the server in the interval you set in the settings.
 - **Document view** with the PDF (rendered with [pdf.js](https://mozilla.github.io/pdf.js/)) or the image next to a form for
   title, correspondent, content, tags and date. Save, download the file, delete or add a reminder from the toolbar.
+- **Notes**, **similar documents** and a **share link** in the document view; **share** (macOS menu) and **open to print**.
+- **Quick Look**: the space bar previews the selected document.
 - **Multiple selection**: `⌘`-click or the check mark at the thumbnail selects, `⇧`-click selects a range,
   `Escape` clears the selection. A bar shows how many documents are selected and offers the bulk actions
-  correspondent, tags (with check marks, a tag is added to all or removed from all) and delete.
+  correspondent, tags (with check marks, a tag is added to all or removed from all), merge, rotate and delete.
 - **Context menu** (right click) on a document or on the selection: edit, assign a correspondent, add or remove tags, delete.
 
 ### Upload
@@ -40,7 +43,7 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
   (none, any, all, literal, regular expression, fuzzy, auto), colors for tags, adding and deleting several at once.
 - **Reminders** for documents with a notification on the day. paperless-ngx has no reminders, so they are stored on the server
   in a date field "Reminder" of the document (one per document) and appear on every Mac.
-- **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, and the tasks of the server.
+- **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, the trash and the tasks of the server.
 - A view of the **log** of the server.
 
 ### Made for the Mac

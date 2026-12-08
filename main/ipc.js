@@ -16,6 +16,7 @@ const {
 } = require("./validate");
 const windows = require("./windows");
 const { oauthLogin } = require("./oauth");
+const { showDocument } = require("./documentFile");
 const { updateTray } = require("./tray");
 
 // the main window forwards the data of the modal windows (a new tag, ...) to the lists
@@ -112,6 +113,7 @@ const registerIpc = () => {
 	ipcMain.handle("accounts", () => accounts.listAccounts());
 	ipcMain.handle("useAccount", (event, host) => isHttpUrl(host) && accounts.useAccount(host));
 	ipcMain.on("forgetAccount", (event, host) => isHttpUrl(host) && accounts.forgetAccount(host));
+	ipcMain.handle("documentFile", showDocument);
 	ipcMain.handle("confirm", confirm);
 	ipcMain.handle("oauthLogin", (event, host) => isHttpUrl(host) && oauthLogin(host));
 };

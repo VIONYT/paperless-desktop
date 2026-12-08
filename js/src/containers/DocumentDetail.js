@@ -101,6 +101,23 @@ class DocumentDetail extends React.Component {
 			"right",
 			() => this.addReminder()
 		);
+		if (native.platform === "darwin")
+			ToolbarActions.addItem(
+				"share-file",
+				"export",
+				t("document.share"),
+				"default",
+				"right",
+				() => native.documentFile(this.props.params.id, "share")
+			);
+		ToolbarActions.addItem(
+			"open-file",
+			"print",
+			t("document.openPrint"),
+			"default",
+			"right",
+			() => native.documentFile(this.props.params.id, "open")
+		);
 		ToolbarActions.addItem(
 			"download-file",
 			"download",

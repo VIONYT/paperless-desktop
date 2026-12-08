@@ -45,7 +45,15 @@ class Documents extends React.Component {
 		this.onTagsChange = (state) => this.setState({ tags: state.tags });
 		this.onCorrespondentsChange = (state) =>
 			this.setState({ correspondents: state.correspondents });
-		this.onKeyDown = (event) => event.key === "Escape" && this.clearSelection();
+		this.onKeyDown = (event) => {
+			if (event.key === "Escape") this.clearSelection();
+			// Quick Look: space shows the first selected document, but not while typing
+			const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+			if (event.key === " " && !typing && this.state.selection.length > 0) {
+				event.preventDefault();
+				native.documentFile(this.state.selection[0], "quicklook");
+			}
+		};
 		this.updateInterval = null;
 		this.unsubscribe = [];
 	}

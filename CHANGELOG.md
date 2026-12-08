@@ -18,6 +18,14 @@
 - Icon in the menu bar of macOS: show the app, upload, search, and files can be dropped on the icon to upload them.
 - Offline: the last list of documents is shown when the server can not be reached, thumbnails are cached for a week.
 
+- Storage paths: filter the list and choose the path of a document.
+- Saved views: the filters and the sorting of the list can be saved under a name (per server).
+- Notes on documents, similar documents and a share link (copied to the clipboard) in the document view.
+- Merge and rotate the selected documents.
+- Quick Look: the space bar shows the selected document. In the document view: share (macOS share menu) and open in the
+  default app to print it.
+- The trash of paperless-ngx (2.15 and newer) in the management page: restore or delete for good.
+
 ### Changed
 
 - Reminders are stored on the server in a date field "Reminder" of the document, so every Mac sees them (one reminder per

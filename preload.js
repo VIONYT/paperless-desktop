@@ -66,6 +66,9 @@ contextBridge.exposeInMainWorld("native", {
 	accounts: () => ipcRenderer.invoke("accounts"),
 	useAccount: (host) => ipcRenderer.invoke("useAccount", host),
 
+	// a document as a file: action is "quicklook", "share" or "open" (the default app, to print it)
+	documentFile: (id, action) => ipcRenderer.invoke("documentFile", { id, action }),
+
 	confirm: (args) => ipcRenderer.invoke("confirm", args),
 
 	// opens the sign in page of the server, resolves to an API token (null if the window is closed)

@@ -2,90 +2,13 @@ import React from "react";
 import InlineText from "../components/InlineText";
 import InlineSelect from "../components/InlineSelect";
 import { matchingAlgorithms } from "../components/matching";
+import { KINDS, itemsOf } from "../manageKinds";
 import bus from "../bus";
 import { request, MAX_PAGE_SIZE } from "../api";
 import { confirmDelete } from "../dialogs";
 import { handleError, handleLoadError, onRetry } from "../errors";
 import { formatDate } from "../dates";
 import { t } from "../i18n";
-
-// What can be managed: the endpoint, the columns of the table and the fields of the form that adds
-// an item. A column is { key, type } with type "text" (edit in place), "algorithm", "bool" or
-// "readonly"; a field is { key, type, options } with type "text", "password" or "select".
-const MATCHING = [
-	{ key: "match", type: "text" },
-	{ key: "matching_algorithm", type: "algorithm" }
-];
-const DATA_TYPES = [
-	"string",
-	"url",
-	"date",
-	"boolean",
-	"integer",
-	"float",
-	"monetary",
-	"documentlink"
-];
-
-const KINDS = {
-	types: {
-		url: "/api/document_types/",
-		columns: [{ key: "name", type: "text" }, ...MATCHING],
-		fields: [{ key: "name", type: "text" }]
-	},
-	paths: {
-		url: "/api/storage_paths/",
-		columns: [{ key: "name", type: "text" }, { key: "path", type: "text" }, ...MATCHING],
-		fields: [
-			{ key: "name", type: "text" },
-			{ key: "path", type: "text" }
-		]
-	},
-	fields: {
-		url: "/api/custom_fields/",
-		columns: [
-			{ key: "name", type: "text" },
-			{ key: "data_type", type: "readonly" }
-		],
-		fields: [
-			{ key: "name", type: "text" },
-			{ key: "data_type", type: "select", options: DATA_TYPES }
-		]
-	},
-	users: {
-		url: "/api/users/",
-		columns: [
-			{ key: "username", type: "readonly" },
-			{ key: "email", type: "text" },
-			{ key: "is_active", type: "bool" },
-			{ key: "is_superuser", type: "bool" }
-		],
-		fields: [
-			{ key: "username", type: "text" },
-			{ key: "password", type: "password" },
-			{ key: "email", type: "text" }
-		]
-	},
-	groups: {
-		url: "/api/groups/",
-		columns: [{ key: "name", type: "text" }],
-		fields: [{ key: "name", type: "text" }]
-	},
-	// the tasks of paperless-ngx (consuming documents, ...): nothing to edit
-	tasks: {
-		url: "/api/tasks/",
-		columns: [
-			{ key: "task_file_name", type: "readonly" },
-			{ key: "status", type: "readonly" },
-			{ key: "date_created", type: "date" },
-			{ key: "result", type: "readonly" }
-		],
-		fields: null
-	}
-};
-
-// the items of the answer: a list, or a page with results
-const itemsOf = (data) => (Array.isArray(data) ? data : data.results || []);
 
 // 403: the user has no right to do this (the server does not end the sign in then)
 const isForbidden = (err) => !!(err && err.response && err.response.status === 403);
@@ -146,6 +69,20 @@ class Manage extends React.Component {
 				.then(() => this.load())
 				.catch((err) => this.fail(err, "manage.deleteFailed"));
 		});
+	}
+
+	// TRASH: "restore" or "empty" (delete for good) a document
+	trashAction(item, action) {
+		const run = () =>
+			request({ method: "post", url: "/api/trash/", data: { documents: [item.id], action } })
+				.then(() => this.load())
+				.catch((err) => this.fail(err, "manage.saveFailed"));
+
+		if (action === "restore") run();
+		else
+			confirmDelete("manage.deleteForever").then((confirmed) => {
+				if (confirmed) run();
+			});
 	}
 
 	add(event) {
@@ -239,7 +176,7 @@ class Manage extends React.Component {
 
 	render() {
 		const { kind, items } = this.state;
-		const { columns, fields } = KINDS[kind];
+		const { columns, fields, trash } = KINDS[kind];
 
 		return (
 			<div className="pane">
@@ -267,7 +204,7 @@ class Manage extends React.Component {
 								{columns.map(({ key }) => (
 									<th key={key}>{t("manage.col." + key)}</th>
 								))}
-								{fields ? <th /> : null}
+								{fields || trash ? <th /> : null}
 							</tr>
 						</thead>
 						<tbody>
@@ -276,6 +213,23 @@ class Manage extends React.Component {
 									{columns.map((column) => (
 										<td key={column.key}>{this.renderCell(item, column)}</td>
 									))}
+									{trash ? (
+										<td>
+											<button
+												className="btn btn-mini btn-default"
+												onClick={() => this.trashAction(item, "restore")}
+											>
+												{t("manage.restore")}
+											</button>
+											<button
+												className="btn btn-mini btn-default"
+												title={t("manage.deleteForever")}
+												onClick={() => this.trashAction(item, "empty")}
+											>
+												<span className="icon icon-trash" />
+											</button>
+										</td>
+									) : null}
 									{fields ? (
 										<td>
 											<button
