@@ -11,14 +11,14 @@ jobs:
         # macos-latest runs on Apple Silicon (arm64)
         runs-on: macos-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version: 22
                   cache: npm
             - run: npm ci
             # the Electron downloads (about 120 MB per architecture) are cached, github.com sometimes answers with 504
-            - uses: actions/cache@v4
+            - uses: actions/cache@v6
               with:
                   path: ~/Library/Caches/electron
                   key: electron-${{ hashFiles('package-lock.json') }}
@@ -30,7 +30,7 @@ jobs:
               run: |
                   cd build
                   for dir in Paperless-darwin-*; do ditto -c -k --keepParent "$dir/Paperless.app" "$dir.zip"; done
-            - uses: actions/upload-artifact@v4
+            - uses: actions/upload-artifact@v7
               with:
                   name: Paperless-macOS
                   path: build/*.zip
