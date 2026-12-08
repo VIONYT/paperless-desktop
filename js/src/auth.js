@@ -62,6 +62,23 @@ export const restoreSignIn = async () => {
 	setContext({ signedIn: true });
 };
 
+// SWITCH ACCOUNT: to a saved server. The window starts again, so nothing of the other server is left.
+export const switchAccount = async (host) => {
+	if (!(await native.useAccount(host))) return;
+
+	localStorage.setItem("settings.host", host);
+	window.location.hash = "#/documents";
+	window.location.reload();
+};
+
+// ADD SERVER: the active server stays saved, the login page opens
+export const leaveAccount = () => {
+	native.send("leaveAccount");
+	localStorage.removeItem("settings.host");
+	window.location.hash = "#/login";
+	window.location.reload();
+};
+
 // SIGN OUT
 export const signOut = () => {
 	signedIn = false;

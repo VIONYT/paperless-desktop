@@ -86,4 +86,16 @@ const startWatcher = () => {
 	setInterval(scan, INTERVAL);
 };
 
-module.exports = { startWatcher };
+// a file that was dropped on the icon in the menu bar: uploaded, but not moved
+const sendDropped = (file) => {
+	const stat = fs.statSync(file, { throwIfNoEntry: false });
+	if (!getAuth() || !stat || !stat.isFile() || stat.size > MAX_BYTES || !TYPES.test(file)) return;
+
+	windows.sendToMainWindow("watchedFile", {
+		name: path.basename(file),
+		path: file,
+		data: fs.readFileSync(file)
+	});
+};
+
+module.exports = { startWatcher, sendDropped };

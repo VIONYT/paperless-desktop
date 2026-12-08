@@ -13,6 +13,11 @@
 - Management page (`⌘6`): document types, storage paths, custom fields, users and groups (add, edit in place, delete),
   and the list of the tasks of the server. Users and groups need the rights on the server.
 
+- Several servers: every signed in server is saved (token in the keychain) and can be chosen on the login page and in the
+  settings, where servers can also be added and forgotten.
+- Icon in the menu bar of macOS: show the app, upload, search, and files can be dropped on the icon to upload them.
+- Offline: the last list of documents is shown when the server can not be reached, thumbnails are cached for a week.
+
 ### Changed
 
 - Reminders are stored on the server in a date field "Reminder" of the document, so every Mac sees them (one reminder per

@@ -107,8 +107,10 @@ const resizeMainWindow = (width, height) => {
 	mainWindow.center();
 };
 
+// shows the window, a closed one is created again (the app stays open on a Mac)
 const showMainWindow = () => {
 	if (mainWindow) mainWindow.show();
+	else createMainWindow();
 };
 
 // every window that is created is locked, e.g. also the ones of the DevTools

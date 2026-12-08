@@ -4,6 +4,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 const SEND = [
 	"login",
+	"leaveAccount",
+	"forgetAccount",
 	"setTheme",
 	"setLanguage",
 	"modal",
@@ -59,6 +61,10 @@ contextBridge.exposeInMainWorld("native", {
 
 	// the watched folder: action is "get", "choose" or "clear", resolves to the folder or null
 	watchFolder: (action) => ipcRenderer.invoke("watchFolder", action),
+
+	// the saved servers: { active, hosts }; useAccount switches to one (resolves to it or null)
+	accounts: () => ipcRenderer.invoke("accounts"),
+	useAccount: (host) => ipcRenderer.invoke("useAccount", host),
 
 	confirm: (args) => ipcRenderer.invoke("confirm", args),
 

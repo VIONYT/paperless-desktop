@@ -45,6 +45,9 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 
 ### Made for the Mac
 
+- **Menu bar icon**: show the app, upload or search from anywhere, drop files on the icon to upload them.
+- **Several servers**: saved servers (token in the keychain) can be switched on the login page and in the settings.
+- **Offline**: the last list of documents and the thumbnails are still shown when the server can not be reached.
 - **Native menu bar** with all commands and shortcuts, items that make no sense are disabled
   (e.g. "Save" without an open document).
 - The toolbar sits in the **title bar**, the actions of a page (save, download, delete, ...) are in the toolbar.

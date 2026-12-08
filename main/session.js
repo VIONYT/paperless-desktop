@@ -30,13 +30,18 @@ const addToken = (details, callback) => {
 	callback({ requestHeaders: headers });
 };
 
+const isThumbnail = (details) => details.method === "GET" && details.url.includes("/thumb/");
+
 // The app is loaded from a file, so the paperless server is a foreign origin. The server does not
 // know our app, so the answers are allowed here instead of switching off the web security.
 const allowServerAnswers = (details, callback) => {
 	if (!isServerRequest(details.url)) return callback({});
 
-	const headers = withoutHeaders(details.responseHeaders, Object.keys(CORS_HEADERS));
-	callback({ responseHeaders: { ...headers, ...CORS_HEADERS } });
+	const names = Object.keys(CORS_HEADERS).concat(isThumbnail(details) ? ["cache-control"] : []);
+	const headers = withoutHeaders(details.responseHeaders, names);
+	// thumbnails rarely change: they are kept for a week, so the list also shows them offline
+	const cache = isThumbnail(details) ? { "cache-control": ["private, max-age=604800"] } : {};
+	callback({ responseHeaders: { ...headers, ...CORS_HEADERS, ...cache } });
 };
 
 // the app only needs notifications (reminders), nothing else is granted

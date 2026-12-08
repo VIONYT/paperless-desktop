@@ -2,7 +2,8 @@ import React from "react";
 import SignInForm from "../components/SignInForm";
 import bus from "../bus";
 import native from "../native";
-import { signIn } from "../auth";
+import SavedServers from "../components/SavedServers";
+import { signIn, leaveAccount } from "../auth";
 import { applyTheme, getTheme } from "../theme";
 import { t, getLanguageSetting, availableLanguages } from "../i18n";
 
@@ -120,6 +121,13 @@ class Settings extends React.Component {
 						passwordPlaceholder={t("settings.passwordPlaceholder")}
 						buttonClass="btn btn-large btn-primary"
 					/>
+
+					<h3>{t("settings.servers")}</h3>
+					<hr />
+					<SavedServers removable />
+					<button className="btn btn-large btn-default" onClick={leaveAccount}>
+						{t("settings.serverAdd")}
+					</button>
 
 					<h3>{t("settings.appearance")}</h3>
 					<hr />
