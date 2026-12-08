@@ -17,7 +17,8 @@ const SEND = [
 	"contextMenu",
 	"tagAdd",
 	"reminderAdd",
-	"correspondentAdd"
+	"correspondentAdd",
+	"watchedResult"
 ];
 
 const RECEIVE = [
@@ -28,7 +29,8 @@ const RECEIVE = [
 	"openDocument",
 	"tagAdded",
 	"reminderAdded",
-	"correspondentAdded"
+	"correspondentAdded",
+	"watchedFile"
 ];
 
 contextBridge.exposeInMainWorld("native", {
@@ -54,6 +56,9 @@ contextBridge.exposeInMainWorld("native", {
 	// resolves to true if the user confirmed
 	// resolves to the address of the server if a sign in is saved, otherwise to null
 	session: () => ipcRenderer.invoke("session"),
+
+	// the watched folder: action is "get", "choose" or "clear", resolves to the folder or null
+	watchFolder: (action) => ipcRenderer.invoke("watchFolder", action),
 
 	confirm: (args) => ipcRenderer.invoke("confirm", args),
 

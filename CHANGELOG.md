@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.0
+
+### New
+
+- Sign in with Single Sign-On (OpenID Connect / OAuth) at the login, if the server offers a provider.
+- Document types: filter the list by type and choose the type of a document in the form.
+- Sorting of the list (creation date, added, title) and a filter for the creation date.
+- Watched folder: documents in a folder (e.g. from a scanner) are uploaded and moved to the subfolder "Uploaded".
+- Check for updates at the start and in the app menu, with a link to the download of the new release.
+
+### Security
+
+- The API token is kept encrypted in the keychain of the system (Electron `safeStorage`), no longer in the storage of the app.
+  A token of an older version is moved there once.
+
 ## 0.1.0
 
 The first release of the new Paperless Desktop: a native Mac app for paperless-ngx.

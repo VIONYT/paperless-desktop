@@ -39,12 +39,14 @@ class Settings extends React.Component {
 			username: localStorage.getItem("settings.auth.username") || "",
 			password: "",
 			host: localStorage.getItem("settings.host") || "",
+			watchFolder: null,
 			documentsUpdateInterval: localStorage.getItem("settings.documentsUpdateInterval") || 3
 		};
 	}
 
 	// COMPONENT DID MOUNT
 	componentDidMount() {
+		this.changeWatchFolder("get");
 		bus.trigger("header.activeItem", { item: "settings" });
 	}
 
@@ -76,6 +78,11 @@ class Settings extends React.Component {
 					signedInHost && this.setState({ host: signedInHost, password: "" })
 			)
 			.catch(() => native.showError(t("login.failedTitle"), t("login.failedMessage")));
+	}
+
+	// CHANGE WATCH FOLDER: "get", "choose" or "clear"
+	changeWatchFolder(action) {
+		native.watchFolder(action).then((folder) => this.setState({ watchFolder: folder }));
 	}
 
 	// TEST NOTIFICATION
@@ -149,6 +156,27 @@ class Settings extends React.Component {
 							/>
 						</div>
 					</form>
+
+					<h3>{t("settings.watchFolder")}</h3>
+					<hr />
+					<p>{this.state.watchFolder || t("settings.watchFolderNone")}</p>
+					<div className="btn-group">
+						<button
+							className="btn btn-large btn-default"
+							onClick={() => this.changeWatchFolder("choose")}
+						>
+							{t("settings.watchFolderChoose")}
+						</button>
+						{this.state.watchFolder ? (
+							<button
+								className="btn btn-large btn-default"
+								onClick={() => this.changeWatchFolder("clear")}
+							>
+								{t("settings.watchFolderClear")}
+							</button>
+						) : null}
+					</div>
+					<p>{t("settings.watchFolderHint")}</p>
 
 					<h3>{t("settings.developer")}</h3>
 					<hr />

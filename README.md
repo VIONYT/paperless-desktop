@@ -14,6 +14,7 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 ### Documents
 
 - **Document list** with thumbnails, tag dots, the creation date and endless scrolling. Long titles are cut at 1.5 lines.
+- **Sorting** (creation date, added, title) and filters for the **document type** and the **creation date** above the list.
 - **Search** in the full text of all documents (`⌘F`), filter by **correspondent** or **tag** in the sidebar.
 - **New documents appear by themselves**, the list checks the server in the interval you set in the settings.
 - **Document view** with the PDF (rendered with [pdf.js](https://mozilla.github.io/pdf.js/)) or the image next to a form for
@@ -29,6 +30,9 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
   or with `⌘O`.
 - A **widget** shows the progress in percent and the upload speed, and afterwards the state of paperless-ngx:
   waiting in the queue, text recognition (OCR), done or failed (with the error of the server).
+
+- **Watched folder**: choose a folder in the settings (e.g. the folder of your scanner). New documents in it are uploaded while
+  the app is open and moved to the subfolder `Uploaded`.
 
 ### Tags, correspondents and reminders
 
@@ -67,6 +71,9 @@ without a browser. It runs natively on Apple Silicon (M1, M2, M3, ...) as well a
 
 ## Installation
 
+Sign in with a username and password, or with **Single Sign-On** (OpenID Connect / OAuth) if your server has a login provider:
+the page of the server opens in a window and the app creates an API token with that session (this replaces an older token).
+
 Needs a running [paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) instance. The app signs in with
 your username and password, exchanges them for an API token (`POST /api/token/`) and only stores the token.
 For a server that is not on your own computer use `https://`, the app asks before it sends a password unencrypted.
@@ -75,6 +82,9 @@ For a server that is not on your own computer use `https://`, the app asks befor
 
 Every [release](https://github.com/VIONYT/paperless-desktop/releases) contains a zip for Apple Silicon (`arm64`) and one
 for Intel (`x64`), and a file with the checksums. Unpack it and move `Paperless.app` to your Applications folder.
+
+The app checks at the start whether a newer release exists and offers its download page (also in the app menu). Automatic
+installation of updates needs a signed app, see [Releases](#releases).
 
 If the release is not signed, macOS refuses to open it. Allow it once in the Terminal:
 
@@ -129,6 +139,7 @@ $ npm test           # unit tests and lint
   The main process checks everything the window sends (`main/validate.js`).
 - The web security is on. The answers of the paperless server are allowed for the app in `main/session.js`.
 - A content security policy only allows the own scripts, the server is only reached via XHR and images.
+- The API token is stored encrypted in the keychain of the system (`safeStorage`) and stays in the main process.
 - The API token is only attached to requests to the configured server. The password is never stored.
 - Downloads are only accepted from the configured server, windows can not navigate away or open other windows.
 - Unused features of Electron (run as Node.js, `NODE_OPTIONS`, inspector flags) are switched off in the packaged app.
