@@ -18,7 +18,7 @@ class DocumentDetailReminders extends React.Component {
 		RemindersStore.listen(this.onChange);
 		RemindersActions.getReminders();
 
-		// EVENT: reminderAdded (reminders are stored locally, reload them)
+		// EVENT: reminderAdded (the modal window added one, reload them)
 		native.on("reminderAdded", () => RemindersActions.getReminders());
 	}
 
