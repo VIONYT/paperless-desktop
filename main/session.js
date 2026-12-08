@@ -30,7 +30,8 @@ const addToken = (details, callback) => {
 	callback({ requestHeaders: headers });
 };
 
-const isThumbnail = (details) => details.method === "GET" && details.url.includes("/thumb/");
+const isThumbnail = (details) =>
+	details.method === "GET" && details.statusCode === 200 && details.url.includes("/thumb/");
 
 // The app is loaded from a file, so the paperless server is a foreign origin. The server does not
 // know our app, so the answers are allowed here instead of switching off the web security.

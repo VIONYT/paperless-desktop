@@ -17,9 +17,11 @@ const readCache = () => {
 	}
 };
 
+// without the text of the documents (`content`): it is private and big
 const writeCache = (documents) => {
 	try {
-		localStorage.setItem(cacheKey(), JSON.stringify(documents));
+		const slim = documents.map(({ content, ...rest }) => rest);
+		localStorage.setItem(cacheKey(), JSON.stringify(slim));
 	} catch {
 		// the storage is full or not available: no cache
 	}
@@ -66,10 +68,12 @@ class DocumentsStore extends Store {
 	}
 
 	// GET DOCUMENTS FAIL
-	getDocumentsFail(err) {
+	getDocumentsFail({ err, filters }) {
 		this.isLoading = false;
-		// without a connection the list of the last time is shown (with the banner to try again)
-		if (!err.response && this.documents.length === 0) this.documents = readCache();
+		// without a connection the list of the last time is shown (with the banner to try again), but
+		// it is the list without filters, so only if no filter is set
+		const offline = !err.response && this.documents.length === 0;
+		if (offline && isUnfiltered(filters)) this.documents = readCache();
 		handleLoadError(err, "documents.loadFailed");
 	}
 

@@ -32,6 +32,19 @@
 - The release also contains a universal zip (one app for Apple Silicon and Intel).
 - An end-to-end test (`npm run test:e2e`) starts the real app against a mock server.
 
+### Fixed
+
+- A missing right (403) no longer signs the user out and removes the saved server, only 401 does. This also protects users
+  who may not see custom fields (reminders).
+- Single Sign-On: the token is created only once after the login (a second one would have cancelled the first).
+- Watched folder: files are only taken when the window can receive them, and are read without blocking the app (limit 50 MB).
+- The list for offline use is kept without the text of the documents, is only shown when no filter is set, and is deleted
+  with the sign out or when a server is forgotten.
+- A new reminder on a document that had one earlier in the same session is shown.
+- "Open (to Print)" only opens known document types.
+- Forgetting the active server leads to the login. The space bar does not start Quick Look on buttons and links.
+- The check for updates does not ask again for a version that was declined; thumbnails are only cached when they were loaded.
+
 ### Changed
 
 - pdf.js is loaded when the first PDF is shown, the app starts with 570 KB of code instead of 1 MB.

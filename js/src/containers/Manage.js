@@ -11,9 +11,6 @@ import { handleError, handleLoadError, onRetry } from "../errors";
 import { formatDate } from "../dates";
 import { t } from "../i18n";
 
-// 403: the user has no right to do this (the server does not end the sign in then)
-const isForbidden = (err) => !!(err && err.response && err.response.status === 403);
-
 class Manage extends React.Component {
 	constructor(props) {
 		super(props);
@@ -32,16 +29,6 @@ class Manage extends React.Component {
 		this.unsubscribeRetry();
 	}
 
-	// the server refuses what the user may not do, then the user is told instead of signed out
-	fail(err, titleKey, load) {
-		if (!isForbidden(err))
-			return load ? handleLoadError(err, titleKey) : handleError(err, titleKey);
-
-		return load
-			? bus.trigger("banner", { message: t("manage.forbidden") })
-			: handleError({}, titleKey, "manage.forbidden");
-	}
-
 	load(kind = this.state.kind) {
 		const params = kind === "tasks" ? {} : { page_size: MAX_PAGE_SIZE };
 
@@ -52,7 +39,7 @@ class Manage extends React.Component {
 					kind
 				})
 			)
-			.catch((err) => this.fail(err, "manage.loadFailed", true));
+			.catch((err) => handleLoadError(err, "manage.loadFailed"));
 	}
 
 	chooseKind(kind) {
@@ -64,7 +51,7 @@ class Manage extends React.Component {
 	patch(item, changes) {
 		request({ method: "patch", url: KINDS[this.state.kind].url + item.id + "/", data: changes })
 			.then(() => this.load())
-			.catch((err) => this.fail(err, "manage.saveFailed"));
+			.catch((err) => handleError(err, "manage.saveFailed"));
 	}
 
 	remove(item) {
@@ -73,7 +60,7 @@ class Manage extends React.Component {
 
 			request({ method: "delete", url: KINDS[this.state.kind].url + item.id + "/" })
 				.then(() => this.load())
-				.catch((err) => this.fail(err, "manage.deleteFailed"));
+				.catch((err) => handleError(err, "manage.deleteFailed"));
 		});
 	}
 
@@ -82,7 +69,7 @@ class Manage extends React.Component {
 		const run = () =>
 			request({ method: "post", url: "/api/trash/", data: { documents: [item.id], action } })
 				.then(() => this.load())
-				.catch((err) => this.fail(err, "manage.saveFailed"));
+				.catch((err) => handleError(err, "manage.saveFailed"));
 
 		if (action === "restore") run();
 		else
@@ -105,7 +92,7 @@ class Manage extends React.Component {
 				this.setState({ form: {} });
 				this.load();
 			})
-			.catch((err) => this.fail(err, "manage.addFailed"));
+			.catch((err) => handleError(err, "manage.addFailed"));
 	}
 
 	renderCell(item, column) {

@@ -21,7 +21,7 @@
 	"manage.saveFailed": "Die Änderung konnte nicht gespeichert werden!",
 	"manage.addFailed": "Der Eintrag konnte nicht hinzugefügt werden!",
 	"manage.deleteFailed": "Der Eintrag konnte nicht gelöscht werden!",
-	"manage.forbidden": "Du hast dafür keine Berechtigung auf dem Server.",
+	"common.forbidden": "Du hast dafür keine Berechtigung auf dem Server.",
 	"manage.deleteConfirm": "Diesen Eintrag löschen?",
 	"manage.refresh": "Aktualisieren",
 	"manage.kind.types": "Dokumenttypen",

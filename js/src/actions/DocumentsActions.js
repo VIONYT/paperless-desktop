@@ -38,7 +38,7 @@ class DocumentsActions extends Actions {
 			params: { ...filterParams(filters), page: page }
 		})
 			.then((result) => this.actions.getDocumentsSuccess({ data: result.data, filters }))
-			.catch(this.actions.getDocumentsFail);
+			.catch((err) => this.actions.getDocumentsFail({ err, filters }));
 	}
 
 	// SEARCH DOCUMENTS
@@ -53,7 +53,7 @@ class DocumentsActions extends Actions {
 					filters: { query: query }
 				});
 			})
-			.catch(this.actions.getDocumentsFail);
+			.catch((err) => this.actions.getDocumentsFail({ err, filters: { query } }));
 	}
 
 	// BULK EDIT: changes or deletes several documents at once, `method` is one of the methods of

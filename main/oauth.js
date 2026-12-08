@@ -41,13 +41,20 @@ const oauthLogin = (host) =>
 		const timer = setTimeout(() => finish(resolve, null), WAIT_MS);
 
 		// the sign in is done as soon as the page of the server is not an /accounts/ page anymore
+		// a token replaces the one before it, so only one call may run at a time (the page fires several
+		// navigation events after the login)
+		let checking = false;
 		const check = async (event, url) => {
-			if (!url.startsWith(host + "/") || url.startsWith(host + "/accounts/")) return;
+			if (checking || !url.startsWith(host + "/") || url.startsWith(host + "/accounts/"))
+				return;
+			checking = true;
 			try {
 				const token = await createToken(ses, host);
 				if (token) finish(resolve, token);
 			} catch (err) {
 				finish(reject, err);
+			} finally {
+				checking = false;
 			}
 		};
 		win.webContents.on("did-navigate", check);

@@ -47,8 +47,10 @@ class Documents extends React.Component {
 			this.setState({ correspondents: state.correspondents });
 		this.onKeyDown = (event) => {
 			if (event.key === "Escape") this.clearSelection();
-			// Quick Look: space shows the first selected document, but not while typing
-			const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName);
+			// Quick Look: space shows the first selected document, but not on something that uses space itself
+			const typing =
+				/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName) ||
+				event.target.hasAttribute("role");
 			if (event.key === " " && !typing && this.state.selection.length > 0) {
 				event.preventDefault();
 				native.documentFile(this.state.selection[0], "quicklook");

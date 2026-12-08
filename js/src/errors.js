@@ -1,6 +1,6 @@
 import bus from "./bus";
 import native from "./native";
-import { isAuthError } from "./api";
+import { isAuthError, isForbidden } from "./http.mjs";
 import { t } from "./i18n";
 
 // HANDLE ERROR: a rejected login leads back to the login, everything else is shown to the user
@@ -11,7 +11,7 @@ export const handleError = (err, titleKey, messageKey = "common.tryAgain") => {
 		return;
 	}
 
-	native.showError(t(titleKey), t(messageKey));
+	native.showError(t(titleKey), t(isForbidden(err) ? "common.forbidden" : messageKey));
 };
 
 // HANDLE LOAD ERROR: a failed load is shown in the banner of the window, with a button to try it
@@ -22,7 +22,7 @@ export const handleLoadError = (err, titleKey) => {
 		return;
 	}
 
-	bus.trigger("banner", { message: t(titleKey) });
+	bus.trigger("banner", { message: t(isForbidden(err) ? "common.forbidden" : titleKey) });
 };
 
 // ON RETRY: calls the function when the user wants to try again, returns the function to unsubscribe

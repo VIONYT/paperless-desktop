@@ -11,7 +11,7 @@ const windows = require("./windows");
 const INTERVAL = 5000;
 // a file that was changed a moment ago may still be written by the scanner
 const SETTLE_MS = 3000;
-const MAX_BYTES = 100 * 1024 * 1024;
+const MAX_BYTES = 50 * 1024 * 1024;
 const DONE_FOLDER = "Uploaded";
 const TYPES = /\.(pdf|png|jpe?g|gif|tiff?|webp|txt|csv|docx?|odt|xlsx?|ods|pptx?|odp)$/i;
 
@@ -28,9 +28,15 @@ const isReady = (file) => {
 	);
 };
 
-const scan = () => {
+// the window can take the files: it exists and the page is loaded
+const windowIsReady = () => {
+	const window = windows.getMainWindow();
+	return !!window && !window.webContents.isLoading();
+};
+
+const scan = async () => {
 	const folder = store().get("folder");
-	if (!folder || !getAuth()) return;
+	if (!folder || !getAuth() || !windowIsReady()) return;
 
 	let names;
 	try {
@@ -39,18 +45,19 @@ const scan = () => {
 		return;
 	}
 
-	names
+	const files = names
 		.filter((name) => !name.startsWith(".") && TYPES.test(name))
 		.map((name) => [name, path.join(folder, name)])
-		.filter(([, file]) => !handled.has(file) && isReady(file))
-		.forEach(([name, file]) => {
-			handled.set(file, name);
-			windows.sendToMainWindow("watchedFile", {
-				name,
-				path: file,
-				data: fs.readFileSync(file)
-			});
-		});
+		.filter(([, file]) => !handled.has(file) && isReady(file));
+
+	// one after the other: the files are read without blocking the app
+	for (const [name, file] of files) {
+		handled.set(file, name);
+		const data = await fs.promises.readFile(file).catch(() => null);
+
+		if (data) windows.sendToMainWindow("watchedFile", { name, path: file, data });
+		else handled.delete(file);
+	}
 };
 
 // the file is uploaded: it moves out of the folder so nothing is uploaded twice
@@ -83,7 +90,15 @@ const startWatcher = () => {
 	ipcMain.on("watchedResult", (event, args) => {
 		if (args && args.ok === true && handled.has(args.path)) archive(args.path);
 	});
-	setInterval(scan, INTERVAL);
+	// a scan that is still reading must not be started twice
+	let scanning = false;
+	setInterval(() => {
+		if (scanning) return;
+		scanning = true;
+		scan().finally(() => {
+			scanning = false;
+		});
+	}, INTERVAL);
 };
 
 // a file that was dropped on the icon in the menu bar: uploaded, but not moved

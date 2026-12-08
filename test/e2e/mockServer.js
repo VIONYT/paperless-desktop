@@ -66,6 +66,12 @@ const startMockServer = () =>
 				return res.end(PDF);
 			}
 
+			// a user who may not write notes: the app says so and stays signed in
+			if (req.method === "POST" && url.pathname === "/api/documents/1/notes/") {
+				res.statusCode = 403;
+				return res.end("{}");
+			}
+
 			// only superusers see the users: the app must not sign out because of it
 			res.statusCode = url.pathname === "/api/users/" ? 403 : 200;
 			res.setHeader("content-type", "application/json");

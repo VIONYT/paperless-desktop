@@ -1,5 +1,7 @@
 import axios from "axios";
 
+export { isAuthError } from "./http.mjs";
+
 // Helpers to talk to the REST API of paperless-ngx.
 //
 // The credentials are exchanged for an API token (POST /api/token/). The token is not added
@@ -58,10 +60,6 @@ export const fetchToken = async (host, username, password) => {
 
 	return result.data.token;
 };
-
-// IS AUTH ERROR: the server rejected our credentials
-export const isAuthError = (err) =>
-	!!(err && err.response && (err.response.status === 401 || err.response.status === 403));
 
 // URLS of a document: the thumbnail, the preview (PDF or image) and the original file
 // `version` (the date of the last change) makes a changed thumbnail, e.g. after rotating, load again

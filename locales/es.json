@@ -21,7 +21,7 @@
 	"manage.saveFailed": "¡No se pudo guardar el cambio!",
 	"manage.addFailed": "¡No se pudo añadir la entrada!",
 	"manage.deleteFailed": "¡No se pudo eliminar la entrada!",
-	"manage.forbidden": "No tienes permiso para esto en el servidor.",
+	"common.forbidden": "No tienes permiso para esto en el servidor.",
 	"manage.deleteConfirm": "¿Eliminar esta entrada?",
 	"manage.refresh": "Actualizar",
 	"manage.kind.types": "Tipos de documento",

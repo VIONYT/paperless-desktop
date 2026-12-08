@@ -105,3 +105,11 @@ test("isNewer compares versions", () => {
 	assert.ok(!isNewer("v0.1.0", "0.1.0"));
 	assert.ok(!isNewer("0.0.9", "0.1.0"));
 });
+
+test("only 401 signs the user out, 403 is a missing right", async () => {
+	const { isAuthError, isForbidden } = await import("../js/src/http.mjs");
+	assert.ok(isAuthError({ response: { status: 401 } }));
+	assert.ok(!isAuthError({ response: { status: 403 } }));
+	assert.ok(isForbidden({ response: { status: 403 } }));
+	assert.ok(!isAuthError(new Error("network")));
+});

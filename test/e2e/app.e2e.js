@@ -70,6 +70,19 @@ test("a document shows the PDF, the versions and the notes", async () => {
 	assert.strictEqual(await win.locator(".document-extras p").count(), 1);
 });
 
+test("a missing right (403) does not sign the user out", async () => {
+	// the message box of the app is a native dialog, it is answered by the test
+	await app.evaluate(({ dialog }) => {
+		dialog.showMessageBox = async () => ({ response: 0 });
+	});
+	await win.fill(".document-extras textarea", "a note");
+	await win.click('.document-extras button:has-text("Add Note")');
+	await win.waitForTimeout(800);
+
+	assert.strictEqual(await win.evaluate(() => window.location.hash), "#/document/1");
+	assert.strictEqual(await win.locator(".pdf-pages canvas").count(), 1);
+});
+
 test("the reminders come from the custom field", async () => {
 	await go("#/reminders");
 	await win.waitForSelector("tbody tr");

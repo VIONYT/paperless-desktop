@@ -21,7 +21,7 @@
 	"manage.saveFailed": "Impossible d’enregistrer la modification !",
 	"manage.addFailed": "Impossible d’ajouter l’entrée !",
 	"manage.deleteFailed": "Impossible de supprimer l’entrée !",
-	"manage.forbidden": "Vous n’avez pas l’autorisation nécessaire sur le serveur.",
+	"common.forbidden": "Vous n’avez pas l’autorisation nécessaire sur le serveur.",
 	"manage.deleteConfirm": "Supprimer cette entrée ?",
 	"manage.refresh": "Actualiser",
 	"manage.kind.types": "Types de document",

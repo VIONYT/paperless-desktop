@@ -7,6 +7,10 @@ const path = require("path");
 const { getAuth } = require("./auth");
 const { isDocumentId } = require("./validate");
 
+// only these are opened by the default app, a program or script is never started from here
+const SAFE_TYPES =
+	/\.(pdf|png|jpe?g|gif|tiff?|webp|bmp|txt|csv|rtf|docx?|odt|xlsx?|ods|pptx?|odp)$/i;
+
 const FOLDER = path.join(os.tmpdir(), "paperless-desktop");
 
 // the name of the file the server suggests, without any folders
@@ -50,7 +54,8 @@ const showDocument = async (event, args) => {
 	if (args.action === "quicklook" && process.platform === "darwin") window.previewFile(file);
 	else if (args.action === "share" && process.platform === "darwin")
 		new ShareMenu({ filePaths: [file] }).popup({ window });
-	else if (args.action === "open") await shell.openPath(file);
+	else if (args.action === "open" && SAFE_TYPES.test(file)) await shell.openPath(file);
+	else if (args.action === "open") return false;
 
 	return true;
 };

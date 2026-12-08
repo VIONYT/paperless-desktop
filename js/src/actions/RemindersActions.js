@@ -89,7 +89,11 @@ class RemindersActions extends Actions {
 					: request({
 							method: "get",
 							url: "/api/documents/",
-							params: { custom_fields__id__all: fieldId, page_size: MAX_PAGE_SIZE }
+							params: {
+								custom_fields__id__all: fieldId,
+								page_size: MAX_PAGE_SIZE,
+								fields: "id,title,custom_fields"
+							}
 						}).then((result) =>
 							result.data.results.map((doc) => toReminder(doc, fieldId))
 						)

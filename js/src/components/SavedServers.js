@@ -1,5 +1,6 @@
 import React from "react";
 import native from "../native";
+import bus from "../bus";
 import { switchAccount } from "../auth";
 import { t } from "../i18n";
 
@@ -21,6 +22,11 @@ class SavedServers extends React.Component {
 
 	forget(host) {
 		native.send("forgetAccount", host);
+		// what was kept for the server (the list of the last time) goes with it
+		localStorage.removeItem("cache.documents." + host);
+
+		// the server the app is signed in at: back to the login
+		if (host === this.state.active) bus.trigger("goBackToLogin");
 		window.setTimeout(() => this.refresh(), 100);
 	}
 

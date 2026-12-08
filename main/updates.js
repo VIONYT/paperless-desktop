@@ -2,6 +2,7 @@
  * (A real auto-update of macOS needs a signed app, see "Releases" in the README.) */
 const { app, dialog, net, shell } = require("electron");
 const locales = require("../locales");
+const Store = require("../store");
 
 const LATEST = "https://api.github.com/repos/VIONYT/paperless-desktop/releases/latest";
 
@@ -38,6 +39,10 @@ const checkForUpdates = async (language, manual) => {
 	const newer = release && isNewer(release.tag_name, app.getVersion());
 	if (!newer && !manual) return;
 
+	// "Later" in the check at the start: this version is not offered again, only by the menu
+	const store = new Store({ configName: "updates", defaults: {} });
+	if (newer && !manual && store.get("declined") === release.tag_name) return;
+
 	const result = await dialog.showMessageBox({
 		type: "info",
 		message: t(newer ? "update.available" : release ? "update.upToDate" : "update.failed"),
@@ -48,6 +53,7 @@ const checkForUpdates = async (language, manual) => {
 	});
 
 	if (newer && result.response === 0) shell.openExternal(release.html_url);
+	else if (newer) store.set("declined", release.tag_name);
 };
 
 module.exports = { checkForUpdates, isNewer };

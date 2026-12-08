@@ -1,6 +1,6 @@
 import native from "./native";
 import { setContext } from "./context";
-import { fetchToken, normalizeHost } from "./api";
+import { fetchToken, getHost, normalizeHost } from "./api";
 import { confirmInsecure } from "./dialogs";
 
 const KEYS = ["settings.auth.username", "settings.auth.token", "settings.host"];
@@ -82,6 +82,8 @@ export const leaveAccount = () => {
 // SIGN OUT
 export const signOut = () => {
 	signedIn = false;
+	// the list of the last time (for offline) is not kept after signing out
+	localStorage.removeItem("cache.documents." + getHost());
 	KEYS.forEach((key) => localStorage.removeItem(key));
 	native.send("login", null);
 	setContext({ signedIn: false, document: false, tabs: false });
