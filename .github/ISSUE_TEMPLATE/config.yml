@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+    - name: Problem with paperless-ngx itself
+      url: https://github.com/paperless-ngx/paperless-ngx/discussions
+      about: Questions about the server (OCR, consumption, settings) belong to the paperless-ngx project.
+    - name: Security problem
+      url: https://github.com/VIONYT/paperless-desktop/security/advisories/new
+      about: Please report security problems privately.
