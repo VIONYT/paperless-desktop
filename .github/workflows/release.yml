@@ -6,7 +6,7 @@ name: Release
 #   git push --follow-tags
 #
 # The notes of the release come from the section of the version in CHANGELOG.md (add it before the tag).
-# The release contains one zip for Apple Silicon (arm64), one for Intel (x64), one universal zip for both, and the checksums.
+# The release contains one disk image (.dmg) for Apple Silicon (arm64), one for Intel (x64), one universal for both, and the checksums.
 # If the secrets below are set, the apps are signed and notarized, so macOS opens them without a warning.
 #   MACOS_CERT_P12, MACOS_CERT_PASSWORD   the "Developer ID Application" certificate (base64 of the .p12)
 #   APPLE_IDENTITY                        e.g. "Developer ID Application: Your Name (TEAMID)"
@@ -70,13 +70,13 @@ jobs:
               with:
                   arch: arm64,x64,universal
 
-            - name: Zip the apps
+            - name: Make the disk images
               run: |
                   mkdir release
                   for arch in arm64 x64 universal; do
-                    ditto -c -k --keepParent "build/Paperless-darwin-$arch/Paperless.app" "release/Paperless-$GITHUB_REF_NAME-macOS-$arch.zip"
+                    scripts/make-dmg.sh "build/Paperless-darwin-$arch/Paperless.app" "release/Paperless-$GITHUB_REF_NAME-macOS-$arch.dmg"
                   done
-                  cd release && shasum -a 256 *.zip > checksums.txt
+                  cd release && shasum -a 256 *.dmg > checksums.txt
 
             # the notes are the part of CHANGELOG.md for this version, followed by the generated list of changes
             - name: Write the release notes

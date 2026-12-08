@@ -25,7 +25,7 @@ body:
       id: app
       attributes:
           label: Version of Paperless Desktop
-          description: Shown in the app menu under "About Paperless" or in the name of the zip.
+          description: Shown in the app menu under "About Paperless" or in the name of the disk image.
           placeholder: "0.2.0"
       validations:
           required: true

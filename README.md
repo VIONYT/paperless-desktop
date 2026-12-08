@@ -47,9 +47,9 @@ keychain instead of a browser tab.
 
 You need a running [paperless-ngx](https://github.com/paperless-ngx/paperless-ngx) server and macOS.
 
-1. Download the zip from the [latest release](https://github.com/VIONYT/paperless-desktop/releases/latest):
+1. Download the disk image (`.dmg`) from the [latest release](https://github.com/VIONYT/paperless-desktop/releases/latest):
    `arm64` for Apple Silicon, `x64` for Intel, or `universal` for both. A `checksums.txt` is next to them.
-2. Unpack it and move `Paperless.app` to your Applications folder.
+2. Open it and drag `Paperless` onto the Applications folder.
 3. Open it and sign in with your server address, user name and password, or with **Single Sign-On**
    (OpenID Connect / OAuth) if your server has a login provider.
 
@@ -214,7 +214,7 @@ npm run package:debug             # Apple Silicon, opens the DevTools
 ## Releases
 
 Pushing a version tag builds the app with GitHub Actions ([`release.yml`](.github/workflows/release.yml)) and publishes a
-GitHub release with the arm64, x64 and universal zips, the checksums and the notes from `CHANGELOG.md`.
+GitHub release with the arm64, x64 and universal disk images, the checksums and the notes from `CHANGELOG.md`.
 
 ```bash
 # 1. add a section "## 0.3.0" with the changes to CHANGELOG.md and commit it
