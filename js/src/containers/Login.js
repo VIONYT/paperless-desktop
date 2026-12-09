@@ -2,7 +2,7 @@ import React from "react";
 import SavedServers from "../components/SavedServers";
 import SignInForm from "../components/SignInForm";
 import native from "../native";
-import { signIn, signInWithSso, isSignedIn } from "../auth";
+import { signIn, signInWithSso } from "../auth";
 import { t } from "../i18n";
 import withRouter from "../withRouter";
 
@@ -11,11 +11,6 @@ class Login extends React.Component {
 	constructor(props) {
 		super(props);
 		this.state = { host: "", username: "", password: "" };
-	}
-
-	// COMPONENT DID MOUNT: whoever is signed in already goes on
-	componentDidMount() {
-		if (isSignedIn()) this.goHome();
 	}
 
 	// HANDLE CHANGE

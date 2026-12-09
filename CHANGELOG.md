@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The sign in is still there after quitting the app (`⌘Q`) and starting it again. The saved sign in was loaded, but the login page did not move on to the documents.
+- Without access to the keychain (e.g. an unsigned app) the token is kept in a file that only you can read, so the sign in is not lost. With the keychain it stays encrypted.
+
 ## 0.2.1
 
 ### Changed

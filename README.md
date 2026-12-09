@@ -149,7 +149,8 @@ on your own computer use `https://`; the app asks before it sends a password une
 - The window is sandboxed with context isolation. It has no Node.js, only the messages listed in `preload.js`, and the
   main process checks everything the window sends (`main/validate.js`).
 - A content security policy only allows the app's own scripts. Windows cannot navigate away or open other windows.
-- The API token is stored encrypted in the macOS keychain (`safeStorage`) and never reaches the window. It is only sent to
+- The API token is stored encrypted in the macOS keychain (`safeStorage`) and never reaches the window. If the keychain
+  cannot be used (e.g. an unsigned app), it is kept in a file in the app's data folder that only you can read. It is only sent to
   the server you configured. The password is never stored.
 - Only a missing login (401) signs you out; a missing right (403) does not.
 - Documents that you open, share or preview are kept in a temporary folder that is deleted when the app quits.

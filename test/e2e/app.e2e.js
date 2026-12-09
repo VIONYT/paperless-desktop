@@ -10,14 +10,21 @@ let app = null;
 let win = null;
 let server = null;
 const errors = [];
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+// the data of the app stays in this folder, so a second start finds the sign in again
+const userData = fs.mkdtempSync(path.join(os.tmpdir(), "paperless-e2e-"));
+const launch = () =>
+	_electron.launch({
+		executablePath: require("electron"),
+		// no keychain prompts on a CI machine
+		args: [".", "--no-sandbox", "--use-mock-keychain", "--user-data-dir=" + userData]
+	});
 
 before(async () => {
 	server = await startMockServer();
-	app = await _electron.launch({
-		executablePath: require("electron"),
-		// no keychain prompts on a CI machine
-		args: [".", "--no-sandbox", "--use-mock-keychain"]
-	});
+	app = await launch();
 	// what the app prints (errors of the main process) is shown in the log of a failed run
 	app.process().stderr.on("data", (data) => process.stderr.write("[app] " + data));
 	win = await app.firstWindow();
@@ -97,6 +104,15 @@ test("the reminders come from the custom field", async () => {
 	await go("#/reminders");
 	await win.waitForSelector("tbody tr");
 	assert.strictEqual(await win.locator("tbody tr").count(), 1);
+});
+
+test("the sign in is still there after quitting and starting the app again", async () => {
+	await app.close();
+	app = await launch();
+	win = await app.firstWindow();
+
+	await win.waitForSelector(".list-filters", { timeout: 15000 });
+	assert.strictEqual(await win.locator("input[name=host]").count(), 0);
 });
 
 test("no errors in the console except the expected 403", () => {

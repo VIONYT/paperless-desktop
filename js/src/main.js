@@ -1,7 +1,7 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
-import router from "./routes";
+import createRouter from "./routes";
 import { applyTheme } from "./theme";
 import { applyLanguage, t } from "./i18n";
 import { restoreSignIn } from "./auth";
@@ -27,5 +27,5 @@ applyTheme();
 applyLanguage();
 // the router starts when it is known whether the user is signed in
 restoreSignIn().finally(() =>
-	createRoot(document.getElementById("app")).render(<RouterProvider router={router} />)
+	createRoot(document.getElementById("app")).render(<RouterProvider router={createRouter()} />)
 );
