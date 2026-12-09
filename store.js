@@ -24,7 +24,9 @@ class Store {
 
 	set(key, value) {
 		this.data[key] = value;
-		fs.writeFileSync(this.path, JSON.stringify(this.data));
+		// only the user may read the files, they can hold a token
+		fs.writeFileSync(this.path, JSON.stringify(this.data), { mode: 0o600 });
+		fs.chmodSync(this.path, 0o600);
 	}
 }
 

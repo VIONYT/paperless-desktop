@@ -9,6 +9,7 @@ const userData = fs.mkdtempSync(path.join(os.tmpdir(), "paperless-test-"));
 const handlers = {};
 const sent = [];
 let signedIn = true;
+let keychain = true;
 
 // fake modules: the real ones need a running Electron
 const fake = (name, exports) => {
@@ -18,7 +19,7 @@ const fake = (name, exports) => {
 fake("electron", {
 	app: { getPath: () => userData },
 	safeStorage: {
-		isEncryptionAvailable: () => true,
+		isEncryptionAvailable: () => keychain,
 		encryptString: (text) => Buffer.from(text).reverse(),
 		decryptString: (buffer) => Buffer.from(buffer).reverse().toString()
 	},
@@ -57,6 +58,23 @@ test("forgetting the active server keeps the others and survives a restart", () 
 		!fs.readFileSync(path.join(userData, "credentials.json"), "utf8").includes("token-a")
 	);
 
+	// the watcher below gets the version with the switch for "signed in"
+	fake("../main/auth", { ...restarted, getAuth: () => (signedIn ? restarted.getAuth() : null) });
+});
+
+test("without a keychain the sign in is still kept, in a file only the user can read", () => {
+	keychain = false;
+	delete require.cache[authFile];
+	const first = require("../main/auth");
+	first.setAuth({ host: "https://c.example", token: "token-c" });
+
+	delete require.cache[authFile];
+	const restarted = require("../main/auth");
+	restarted.loadAuth();
+	assert.strictEqual(restarted.getAuth().token, "token-c");
+	assert.strictEqual(fs.statSync(path.join(userData, "credentials.json")).mode & 0o777, 0o600);
+
+	keychain = true;
 	// the watcher below gets the version with the switch for "signed in"
 	fake("../main/auth", { ...restarted, getAuth: () => (signedIn ? restarted.getAuth() : null) });
 });
