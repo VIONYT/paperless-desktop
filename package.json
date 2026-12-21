@@ -35,12 +35,12 @@
 		"@eslint/js": "^10.0.1",
 		"electron": "^45.2.3",
 		"esbuild": "^0.28.2",
-		"eslint": "^10.14.0",
+		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.1.8",
 		"globals": "^17.14.0",
 		"husky": "^9.1.7",
-		"playwright-core": "^1.65.2",
-		"prettier": "^3.9.10",
+		"playwright-core": "^1.66.1",
+		"prettier": "^3.10.3",
 		"pretty-quick": "^4.2.2"
 	},
 	"overrides": {
