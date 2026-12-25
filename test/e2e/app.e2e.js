@@ -100,6 +100,26 @@ test("a missing right (403) does not sign the user out", async () => {
 	assert.strictEqual(await win.locator(".pdf-pages canvas").count(), 1);
 });
 
+test("the toolbar stays in one row at the smallest window width", async () => {
+	await go("#/document/1");
+	await win.waitForSelector(".toolbar-items .btn");
+	const width = await app.evaluate(({ BrowserWindow }) => {
+		const [window] = BrowserWindow.getAllWindows();
+		const [minimum] = window.getMinimumSize();
+		window.setSize(minimum, 700);
+		return minimum;
+	});
+	await win.waitForTimeout(300);
+
+	assert.ok(width >= 800, "the signed in window has a minimum width for the toolbar");
+	const tops = await win
+		.locator(".toolbar-header .btn")
+		.evaluateAll((buttons) =>
+			buttons.map((button) => Math.round(button.getBoundingClientRect().top))
+		);
+	assert.strictEqual(new Set(tops).size, 1, "all buttons are in one row: " + tops);
+});
+
 test("the reminders come from the custom field", async () => {
 	await go("#/reminders");
 	await win.waitForSelector("tbody tr");
