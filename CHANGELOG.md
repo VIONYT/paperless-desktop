@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3
+
+### Fixed
+
+- The buttons of the toolbar no longer jump into a second row and back when the window is made smaller or bigger. They stay in one row, and the window cannot be made narrower than the toolbar needs (840 pixels).
+
 ## 0.2.2
 
 ### Fixed

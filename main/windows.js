@@ -14,6 +14,11 @@ const DEBUG =
 
 const APP_URL = pathToFileURL(path.join(__dirname, "..", "index.html")).href;
 
+// The toolbar of the signed in app (navigation and the buttons of a document) needs this width,
+// narrower it would be cut off. The login is a small window.
+const APP_MIN_WIDTH = 840;
+const LOGIN_MIN_WIDTH = 400;
+
 let mainWindow = null;
 let modalWindow = null;
 
@@ -61,7 +66,7 @@ const createMainWindow = () => {
 	mainWindow = new BrowserWindow({
 		width: width,
 		height: height,
-		minWidth: 400,
+		minWidth: LOGIN_MIN_WIDTH,
 		minHeight: 200,
 		center: true,
 		titleBarStyle: "hidden",
@@ -105,6 +110,8 @@ const closeModal = () => {
 const resizeMainWindow = (width, height) => {
 	if (!mainWindow) return;
 
+	// the minimum first, so the new size is never below it
+	mainWindow.setMinimumSize(width >= APP_MIN_WIDTH ? APP_MIN_WIDTH : LOGIN_MIN_WIDTH, 200);
 	mainWindow.setSize(width, height, false);
 	mainWindow.center();
 };

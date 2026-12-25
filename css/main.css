@@ -256,12 +256,17 @@
 	height: 52px;
 	/* space for the window buttons (close, minimize, zoom) */
 	padding: 0 14px 0 100px;
+	/* the buttons never wrap into a second row, a window that is too narrow cuts them off */
+	overflow: hidden;
+	white-space: nowrap;
 }
 
 .toolbar-header .toolbar-actions {
 	display: flex;
 	align-items: center;
 	flex: 1;
+	flex-wrap: nowrap;
+	min-width: 0;
 	margin: 0;
 	padding: 0;
 }
@@ -272,7 +277,13 @@
 }
 
 .toolbar-header .toolbar-actions > .btn-group {
+	display: flex;
+	flex: none;
 	margin: 0 14px 0 0;
+}
+
+.toolbar-header .btn {
+	flex: none;
 }
 
 .toolbar-header .btn {
@@ -559,6 +570,7 @@ th,
 /* ---- the actions of a page are in the toolbar of the window ---- */
 .toolbar-items {
 	display: flex;
+	flex: none;
 	align-items: center;
 	margin-left: auto;
 }
