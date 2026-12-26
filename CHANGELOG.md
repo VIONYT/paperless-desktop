@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The app is signed ad hoc in the build, so macOS on Apple Silicon no longer ends it at the start ("Code Signature Invalid"). The build starts the packaged app once to check this. The command `codesign` is not needed anymore, only `xattr -cr` once.
+
 ## 0.2.3
 
 ### Fixed

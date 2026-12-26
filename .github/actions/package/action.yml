@@ -44,3 +44,11 @@ runs:
                 sleep 60
               done
               exit 1
+
+        # without a Developer ID the apps are signed ad hoc (the changed Electron binary would be killed
+        # by macOS), then one is started to see that it does not crash
+        - name: Sign the apps and start one
+          shell: bash
+          run: |
+              scripts/sign.sh
+              scripts/smoke.sh
