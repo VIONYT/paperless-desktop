@@ -19,6 +19,11 @@ export const loadPdfjs = () => {
 				reject(new Error("pdf.js is missing"));
 			};
 			document.head.appendChild(script);
+
+			const style = document.createElement("link");
+			style.rel = "stylesheet";
+			style.href = "js/build/pdf_viewer.css";
+			document.head.appendChild(style);
 		});
 	}
 

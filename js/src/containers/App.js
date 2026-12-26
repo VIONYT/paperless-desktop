@@ -6,6 +6,7 @@ import RemindersNotification from "../components/RemindersNotification";
 import { Outlet } from "react-router";
 import UploadWidget from "../components/UploadWidget";
 import Banner from "../components/Banner";
+import Toast from "../components/Toast";
 import native from "../native";
 import bus from "../bus";
 import { refreshInbox } from "../inbox";
@@ -136,6 +137,7 @@ class App extends React.Component {
 					<DropOverlay onDrop={uploadFiles} />
 				</div>
 				<UploadWidget />
+				<Toast />
 				<input
 					type="file"
 					multiple

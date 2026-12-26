@@ -2,6 +2,7 @@ import { Store, createStore } from "../flux.mjs";
 import DocumentActions from "../actions/DocumentActions";
 import bus from "../bus";
 import { handleError, handleLoadError } from "../errors";
+import { t } from "../i18n";
 
 // DOCUMENT STORE
 class DocumentStore extends Store {
@@ -25,6 +26,7 @@ class DocumentStore extends Store {
 	// UPDATE DOCUMENT SUCCESS
 	updateDocumentSuccess(result) {
 		bus.trigger("inbox.refresh");
+		bus.trigger("toast", { message: t("document.saved") });
 		// another document was opened in the meantime
 		if (!result.data || !this.doc || result.data.id !== this.doc.id) return false;
 

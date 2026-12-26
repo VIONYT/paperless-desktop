@@ -3,6 +3,7 @@ import TagsInput from "./TagsInput";
 import CorrespondentSelect from "./CorrespondentSelect";
 import ResourceSelect from "./ResourceSelect";
 import CustomFields from "./CustomFields";
+import DocumentNeighbours from "./DocumentNeighbours";
 import DocumentVersions from "./DocumentVersions";
 import DocumentDetailExtras from "./DocumentDetailExtras";
 import DocumentDetailReminders from "./DocumentDetailReminders";
@@ -30,11 +31,12 @@ const isKnown = (suggestions, doc) =>
 	(suggestions.dates || []).every((date) => date === doc.created);
 
 // The form of a document.
-// props: { doc, changeDoc(changes), saveDoc(doc), version, onVersion(id), onNewest(), onEditPages() }
+// props: { doc, changeDoc(changes), onFile(inboxTags, andNext), onGo(id), version, onVersion(id), onNewest(), onEditPages() }
 const DocumentDetailForm = ({
 	doc,
 	changeDoc,
-	saveDoc,
+	onFile,
+	onGo,
 	version,
 	onVersion,
 	onNewest,
@@ -97,22 +99,28 @@ const DocumentDetailForm = ({
 							{t("suggestions.load")}
 						</button>
 					)}
-					{inInbox ? (
+					<DocumentNeighbours id={doc.id} onGo={onGo} />
+				</div>
+				{inInbox ? (
+					<div className="form-group form-actions">
 						<button
 							type="button"
 							className="btn btn-default"
 							title={t("inbox.doneHint")}
-							onClick={() =>
-								saveDoc({
-									...doc,
-									tags: doc.tags.filter((id) => !inboxTags.includes(id))
-								})
-							}
+							onClick={() => onFile(inboxTags, false)}
 						>
 							<span className="icon icon-check" /> {t("inbox.done")}
 						</button>
-					) : null}
-				</div>
+						<button
+							type="button"
+							className="btn btn-default"
+							title={t("inbox.doneNextHint")}
+							onClick={() => onFile(inboxTags, true)}
+						>
+							<span className="icon icon-right" /> {t("inbox.doneNext")}
+						</button>
+					</div>
+				) : null}
 
 				<div className="form-group form-actions">
 					{doc.mime_type === "application/pdf" ? (

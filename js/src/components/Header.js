@@ -56,6 +56,8 @@ class Header extends React.Component {
 
 	// FOCUS SEARCH: the menu "Find" shows the documents and puts the cursor in the search field
 	focusSearch() {
+		// an open PDF has its own search
+		if (document.querySelector(".pdf-tools")) return;
 		if (this.state.route !== "/documents") location.hash = "#/documents";
 
 		window.setTimeout(() => this.searchInput.current && this.searchInput.current.focus(), 200);

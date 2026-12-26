@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router";
+import { t } from "../i18n";
 
 class TabsItem extends React.Component {
 	// REMOVE TAB
@@ -12,7 +13,7 @@ class TabsItem extends React.Component {
 
 	// RENDER
 	render() {
-		const { tab, first } = this.props;
+		const { tab, first, unsaved } = this.props;
 
 		return (
 			<Link className={"tab-item" + (tab.active ? " active" : "")} to={tab.route}>
@@ -22,6 +23,7 @@ class TabsItem extends React.Component {
 						onClick={this.removeTab.bind(this)}
 					/>
 				)}
+				{unsaved ? <span title={t("document.unsaved")}>• </span> : null}
 				{tab.title}
 			</Link>
 		);

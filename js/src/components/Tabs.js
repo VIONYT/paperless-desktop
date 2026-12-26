@@ -3,14 +3,23 @@ import TabsItem from "./TabsItem";
 import bus from "../bus";
 import native from "../native";
 import { setContext } from "../context";
+import { confirmAction } from "../dialogs";
+import { clearDraft, hasDraft } from "../drafts";
 import withRouter from "../withRouter";
 
 // the tabs, with only the tab of the given route marked as active
 const withActive = (tabs, route) => tabs.map((tab) => ({ ...tab, active: tab.route === route }));
 
-// the tabs, with the tab that was clicked last at the end
+// the tabs with the given one: a new one is at the end, one that is there already gets the title
 const withTab = (tabs, tab) =>
-	tabs.some((existing) => existing.route === tab.route) ? tabs : tabs.concat(tab);
+	tabs.some((existing) => existing.route === tab.route)
+		? tabs.map((existing) =>
+				existing.route === tab.route ? { ...existing, ...tab } : existing
+			)
+		: tabs.concat(tab);
+
+// the id of the document of a tab, null for the other pages
+const documentOf = (route) => (/^\/document\/(\d+)$/.exec(route) || [null, null])[1];
 
 class Tabs extends React.Component {
 	// CONSTRUCTOR
@@ -26,7 +35,10 @@ class Tabs extends React.Component {
 		this.unsubscribe = [
 			bus.on("tabs.push", (tab) => this.pushTab(tab)),
 			bus.on("tabs.replace", (data) => this.replaceTab(data)),
-			bus.on("tabs.closeCurrent", () => this.closeCurrent()),
+			bus.on("tabs.close", (route) => this.removeTab(route)),
+			bus.on("tabs.move", (data) => this.moveTab(data)),
+			// a mark shows what is not saved
+			bus.on("drafts.changed", () => this.forceUpdate()),
 			bus.on("tabs.setActiveTitle", (data) => this.setActiveTitle(data.title))
 		];
 
@@ -79,14 +91,30 @@ class Tabs extends React.Component {
 		if (this.state.tabs.length > 1 && current) this.removeTab(current.route);
 	}
 
-	// REMOVE TAB: the tab before the removed one becomes active
-	removeTab(route) {
-		const tabs = this.state.tabs;
-		const index = tabs.findIndex((tab) => tab.route === route);
-		const remaining = tabs.filter((tab) => tab.route !== route);
+	// REMOVE TAB: asks if something is not saved. The tab before the removed one becomes active.
+	async removeTab(route) {
+		const id = documentOf(route);
+		if (id && hasDraft(id)) {
+			if (!(await confirmAction("document.discardTitle", "document.discard"))) return;
+			clearDraft(id);
+		}
 
+		const { tabs } = this.state;
+		const index = tabs.findIndex((tab) => tab.route === route);
+		if (index < 0) return;
+
+		const remaining = tabs.filter((tab) => tab.route !== route);
 		this.setState({ tabs: remaining });
-		if (index >= 0) this.props.router.replace(remaining[Math.max(0, index - 1)].route);
+		if (tabs[index].active) this.props.router.replace(remaining[Math.max(0, index - 1)].route);
+	}
+
+	// MOVE TAB: the tab shows another page from now on, instead of opening one tab for every document
+	moveTab({ from, to }) {
+		this.setState(({ tabs }) => ({
+			tabs: tabs.some((tab) => tab.route === to)
+				? tabs.filter((tab) => tab.route !== from)
+				: tabs.map((tab) => (tab.route === from ? { ...tab, route: to } : tab))
+		}));
 	}
 
 	// RENDER
@@ -99,6 +127,7 @@ class Tabs extends React.Component {
 					<TabsItem
 						tab={tab}
 						first={index === 0}
+						unsaved={hasDraft(documentOf(tab.route))}
 						key={"tabs_" + index}
 						removeTab={this.removeTab.bind(this)}
 					/>

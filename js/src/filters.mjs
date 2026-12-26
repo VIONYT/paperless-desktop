@@ -38,3 +38,11 @@ export const NO_FILTERS = cleared(["query", "correspondent", "tag", "inbox", "or
 
 // is a filter besides the sidebar active?
 export const hasExtraFilter = (filters = {}) => EXTRA.some((key) => filters[key]);
+
+// do the filters show the same documents in the same order?
+export const isSameList = (a, b) =>
+	JSON.stringify(filterParams(a)) === JSON.stringify(filterParams(b));
+
+// is the list limited by anything?
+export const isFiltered = (filters = {}) =>
+	Object.keys(NO_FILTERS).some((key) => key !== "ordering" && filters[key]);

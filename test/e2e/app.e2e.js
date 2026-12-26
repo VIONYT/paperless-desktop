@@ -32,6 +32,7 @@ before(async () => {
 		electron.setBadgeCount = (count) => (electron.badge = count);
 	});
 	win = await app.firstWindow();
+	win.setDefaultTimeout(15000);
 	win.on("pageerror", (error) => errors.push(String(error)));
 	win.on("console", (message) => message.type() === "error" && errors.push(message.text()));
 });
@@ -132,6 +133,7 @@ test("views are kept on the server, also the ones of an older version of the app
 	);
 
 	const asked = win.waitForRequest((r) => r.url().includes("has_duplicates=true"));
+	await win.click('.list-filters button:text-is("Filter")');
 	await win.check('.filter-check:has-text("Only duplicates") input');
 	await asked;
 	await win.click('button:has-text("Save View")');
@@ -195,6 +197,8 @@ test("the list is filtered by a custom field", async () => {
 			(r) => new URL(r.url()).searchParams.get("custom_field_query") === query
 		);
 
+	if ((await win.locator(".filter-panel").count()) === 0)
+		await win.click('.list-filters button:text-is("Filter")');
 	const byAmount = asked('[10,"gte","10"]');
 	await win.selectOption('select[aria-label="All custom fields"]', { label: "Amount" });
 	await win.fill('.list-filters input[aria-label="Amount"]', "10");
@@ -206,6 +210,8 @@ test("the list is filtered by a custom field", async () => {
 	await win.selectOption('select[aria-label="State"]', { label: "Open" });
 	await byState;
 
+	// what is active is shown, a click removes it
+	await win.waitForSelector('.filter-chip:has-text("State is Open")');
 	await win.click('.list-filters button:has-text("Reset")');
 	await win.waitForSelector('select[aria-label="State"]', { state: "detached" });
 });
@@ -225,8 +231,9 @@ test("a document is filed: suggestions, archive number, custom fields, out of th
 	await win.selectOption('select[aria-label="Add field…"]', { label: "State" });
 	await win.selectOption('.custom-field select[aria-label="State"]', { label: "Open" });
 	await win.fill("input[name=title]", "Filed");
-	await win.click('button:has-text("Done")');
-	await win.waitForSelector('button:has-text("Done")', { state: "detached" });
+	const done = 'button[title="Save and take out of the inbox"]';
+	await win.click(done);
+	await win.waitForSelector(done, { state: "detached" });
 
 	const doc = server.saved();
 	assert.deepStrictEqual(
@@ -260,6 +267,45 @@ test("a save that fails tells why and keeps what was typed", async () => {
 
 	assert.strictEqual((await app.evaluate(({ dialog }) => dialog.last)).detail, "taken");
 	assert.strictEqual(await win.inputValue("input[name=title]"), "Not saved yet");
+});
+
+test("what is not saved stays in its tab, and closing the tab asks", async () => {
+	await go("#/tags");
+	await win.waitForSelector('.tab-item:has-text("•")');
+	await go("#/document/1");
+	await win.waitForSelector("input[name=title]");
+	assert.strictEqual(await win.inputValue("input[name=title]"), "Not saved yet");
+
+	// "Cancel" keeps the tab, "Discard" closes it
+	const answer = (response) =>
+		app.evaluate(({ dialog }, value) => {
+			dialog.showMessageBox = async (window, options) => {
+				dialog.last = options;
+				return { response: value };
+			};
+		}, response);
+	await answer(1);
+	await win.click(".tab-item.active .icon-close-tab");
+	await win.waitForTimeout(200);
+	assert.match((await app.evaluate(({ dialog }) => dialog.last)).message, /not saved/);
+	assert.strictEqual(await win.inputValue("input[name=title]"), "Not saved yet");
+	await answer(0);
+	await win.click(".tab-item.active .icon-close-tab");
+	await win.waitForSelector("input[name=title]", { state: "detached" });
+
+	await go("#/document/1");
+	await win.waitForSelector("input[name=title]");
+	assert.strictEqual(await win.inputValue("input[name=title]"), "Filed");
+
+	// only what was changed is sent
+	const before = server.bodies.length;
+	const patched = win.waitForRequest((r) => r.method() === "PATCH");
+	await win.fill("input[name=title]", "Filed again");
+	await win.click(".toolbar-items .btn-primary");
+	assert.deepStrictEqual((await patched).postDataJSON(), { title: "Filed again" });
+	assert.ok(server.bodies.length >= before);
+	await win.waitForSelector('.toast:has-text("Saved")');
+	await win.waitForSelector('.tab-item:has-text("•")', { state: "detached" });
 	await go("#/documents");
 });
 
@@ -339,7 +385,7 @@ test("a missing right (403) does not sign the user out", async () => {
 	await win.waitForTimeout(800);
 
 	assert.strictEqual(await win.evaluate(() => window.location.hash), "#/document/1");
-	assert.strictEqual(await win.locator(".pdf-pages canvas").count(), 3);
+	assert.strictEqual(await win.locator(".pdf-pages .page").count(), 3);
 });
 
 test("a share link has an end and can be deleted", async () => {
@@ -381,10 +427,143 @@ test("the toolbar stays in one row at the smallest window width", async () => {
 	assert.strictEqual(new Set(tops).size, 1, "all buttons are in one row: " + tops);
 });
 
+test("the PDF has zoom, text and a search", async () => {
+	await go("#/document/1");
+	await win.waitForSelector(".pdf-pages .textLayer span");
+	const zoom = async () => parseInt(await win.innerText(".pdf-zoom"), 10);
+	const before = await zoom();
+	await win.click('button[aria-label="Zoom in"]');
+	await win.waitForFunction(
+		(old) => parseInt(document.querySelector(".pdf-zoom").innerText, 10) > old,
+		before
+	);
+	await win.click(".pdf-zoom");
+	assert.strictEqual(await zoom(), before);
+
+	// the text lies exactly on the picture of the page, and it can be selected
+	// (after the zoom the page is drawn again, so it takes a moment)
+	await win.waitForFunction(() => {
+		const [picture, text] = ["canvas", ".textLayer"].map((name) => {
+			const element = document.querySelector(".pdf-pages .page " + name);
+			return element ? element.getBoundingClientRect() : { width: 0 };
+		});
+		return (
+			text.width > 0 &&
+			["left", "top", "width"].every((key) => Math.abs(text[key] - picture[key]) < 1.5)
+		);
+	});
+	await win.dblclick(".pdf-pages .textLayer span");
+	assert.match(await win.evaluate(() => window.getSelection().toString()), /Hello|invoice/);
+
+	await win.fill(".pdf-tools input", "INVOICE");
+	await win.waitForSelector('.pdf-tools small:has-text("1 of 1")');
+	await win.waitForSelector(".textLayer .highlight");
+
+	// the styles of pdf.js do not change the rest of the app
+	await go("#/documents");
+	const width = await win.locator(".sidebar").evaluate((el) => el.offsetWidth);
+	assert.ok(width < 300, "sidebar " + width);
+});
+
+test("the inbox is worked through with one button, and the list with the arrows", async () => {
+	server.add({ id: 21, title: "First", tags: [5, 6] });
+	server.add({ id: 22, title: "Second", tags: [5] });
+	// the list is loaded again when it is opened
+	await go("#/tags");
+	await win.waitForSelector("tbody tr");
+	await go("#/documents");
+	await win.waitForSelector('.document-item[data-id="22"]');
+	await go("#/document/21");
+	await win.waitForSelector('input[name=title][value="First"]');
+	await win.click('button[aria-label="Next Document"]');
+	await win.waitForSelector('input[name=title][value="Second"]');
+	await win.click('button[aria-label="Previous Document"]');
+	await win.waitForSelector('input[name=title][value="First"]');
+
+	const tabs = await win.locator(".tab-item").count();
+	await win.click('button:has-text("Done & Next")');
+	await win.waitForSelector('input[name=title][value="Second"]');
+	assert.strictEqual(await win.locator(".tab-item").count(), tabs, "the same tab is used");
+	await win.click('button:has-text("Done & Next")');
+	await win.waitForSelector('.toast:has-text("The inbox is empty")');
+	await win.waitForSelector("input[name=title]", { state: "detached" });
+	const filed = server.bodies
+		.filter(({ path: p }) => /\/2[12]\/$/.test(p))
+		.map(({ data }) => data);
+	assert.deepStrictEqual(filed.slice(-2), [{ tags: [6] }, { tags: [] }]);
+});
+
+test("the keyboard moves through the list and opens a document", async () => {
+	await go("#/documents");
+	await win.waitForSelector('.document-item[data-id="22"]');
+	const focused = () => win.evaluate(() => document.activeElement.dataset.id);
+	await win.evaluate(() => document.activeElement.blur());
+	await win.keyboard.press("ArrowRight");
+	assert.strictEqual(await focused(), "1");
+	await win.keyboard.press("ArrowRight");
+	assert.strictEqual(await focused(), "21");
+	await win.keyboard.press("Enter");
+	await win.waitForSelector('input[name=title][value="First"]');
+});
+
+test("the list can be compact, and it is where it was after coming back", async () => {
+	for (let id = 100; id < 160; id += 1) server.add({ id, title: "Paper " + id });
+	await go("#/documents");
+	await win.click('button[aria-label="Show as list"]');
+	await win.waitForSelector('.document-row[data-id="159"]');
+	assert.match(await win.innerText('.document-row[data-id="1"]'), /ACME[^]*Invoice[^]*€99\.50/);
+
+	const top = () => win.evaluate(() => document.querySelector(".pane:not(.sidebar)").scrollTop);
+	await win.evaluate(() => (document.querySelector(".pane:not(.sidebar)").scrollTop = 900));
+	await go("#/document/130");
+	await win.waitForSelector("input[name=title]");
+	await go("#/documents");
+	await win.waitForSelector('.document-row[data-id="159"]');
+	await win.waitForTimeout(300);
+	// the bar above the list can get higher in the meantime, the documents stay at their place
+	assert.ok(Math.abs((await top()) - 900) < 60, "scrolled to " + (await top()));
+	await win.click('button[aria-label="Show as pictures"]');
+});
+
+test("deleting can be undone, and an empty list says so", async () => {
+	await win.hover('.document-item[data-id="21"]');
+	await win.click('.document-item[data-id="21"] .document-item-check');
+	await win.click('.selection-bar button:has-text("Delete")');
+	await win.waitForSelector('.document-item[data-id="21"]', { state: "detached" });
+	await win.click('.toast button:has-text("Undo")');
+	await win.waitForSelector('.document-item[data-id="21"]');
+	const trash = server.bodies.filter(({ path: p }) => p === "/api/trash/");
+	assert.deepStrictEqual(trash.at(-1).data, { documents: [21], action: "restore" });
+
+	await win.fill(".search-bar input", "nothing");
+	await win.press(".search-bar input", "Enter");
+	await win.click('.empty-list button:has-text("Show All Documents")');
+	await win.waitForSelector('.document-item[data-id="21"]');
+	assert.strictEqual(await win.inputValue(".search-bar input"), "");
+});
+
 test("the reminders come from the custom field", async () => {
 	await go("#/reminders");
 	await win.waitForSelector("tbody tr");
 	assert.strictEqual(await win.locator("tbody tr").count(), 1);
+});
+
+test("quitting asks if something is not saved", async () => {
+	await go("#/document/1");
+	await win.waitForSelector("input[name=title]");
+	await win.fill("input[name=title]", "Lost?");
+	await app.evaluate(({ dialog }) => {
+		dialog.asked = 0;
+		dialog.showMessageBoxSync = () => {
+			dialog.asked += 1;
+			// the first time "Cancel", then "Discard"
+			return dialog.asked === 1 ? 1 : 0;
+		};
+	});
+	await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+	await win.waitForTimeout(500);
+	assert.strictEqual(await app.evaluate(({ dialog }) => dialog.asked), 1);
+	assert.strictEqual(await win.inputValue("input[name=title]"), "Lost?");
 });
 
 test("the sign in is still there after quitting and starting the app again", async () => {

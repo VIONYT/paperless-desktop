@@ -78,7 +78,8 @@ on your own computer use `https://`; the app asks before it sends a password une
 - **Sorting** by creation date, date added or title, and **saved views** that keep filters and sorting under
   a name. They are on the server, the same as in the web interface.
 - **New documents appear by themselves**: the list checks the server in the interval you set in the settings.
-- **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/)) or image next to a form for
+- **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/), with zoom, search and text to
+  copy) or image next to a form for
   title, correspondent, document type, storage path, content, tags and date.
 - **Versions** of a document: show an older one, upload a new one, name and delete versions.
 - **Custom fields** of every type in the form, and a filter for them above the list (e.g. due in the next 30 days).
@@ -89,6 +90,8 @@ on your own computer use `https://`; the app asks before it sends a password une
 - **Send by e-mail**, and download several documents as **ZIP**.
 - **Notes**, **similar documents** and **share links** (with an end, to copy and delete) in the document view.
 - **Quick Look** with the space bar, **share** with the macOS share menu, and **open in the default app** to print.
+- **Pictures or a compact list** with correspondent, type, date and amount.
+- **Unsaved changes** stay in their tab, and **deleting** can be undone.
 - **Multiple selection** (`⌘`-click, `⇧`-click, `⇧⌘A`) with bulk actions: correspondent, tags, merge, rotate and delete.
 - **Context menu** on a document or on the selection.
 
@@ -103,7 +106,7 @@ on your own computer use `https://`; the app asks before it sends a password une
 ### Organize
 
 - **Inbox** in the sidebar with the number of documents that still have to be filed, also shown at the icon in the dock.
-  "Done" saves a document and takes it out. (Mark a tag as inbox tag in the web interface of paperless-ngx.)
+  "Done" saves a document and takes it out, "Done & Next" goes on with the next one. (Mark a tag as inbox tag in the web interface of paperless-ngx.)
 - **Tags and correspondents** with in-place editing, tags as a tree, matching algorithms, colors, and adding or deleting several at once.
 - **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, the trash (restore or delete
   for good) and the task list of the server. Users and groups need the matching rights on the server.
@@ -145,13 +148,15 @@ on your own computer use `https://`; the app asks before it sends a password une
 | `⌘6`          | Management                                 |
 | `⌘,`          | Settings                                   |
 | `⌘O`          | Upload documents                           |
-| `⌘F`          | Search                                     |
+| `⌘F`          | Search, in an open PDF in its text         |
 | `Space`       | Quick Look of the selected document        |
 | `⌘S`          | Save the document                          |
 | `⇧⌘S`         | Download the file                          |
 | `⇧⌘R`         | Add a reminder                             |
 | `⌘⌫`          | Delete the document                        |
 | `⇧⌘A`         | Select all documents                       |
+| `⌥⌘←` / `⌥⌘→` | Previous or next document of the list      |
+| Arrows, Enter | Move through the list, open a document     |
 | `⌘W`          | Close the tab                              |
 | `Escape`      | Clear the selection                        |
 

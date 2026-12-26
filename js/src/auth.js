@@ -1,7 +1,8 @@
 import native from "./native";
 import { setContext } from "./context";
 import { fetchToken, getHost, normalizeHost } from "./api";
-import { confirmInsecure } from "./dialogs";
+import { confirmAction, confirmInsecure } from "./dialogs";
+import { clearDrafts, hasDrafts } from "./drafts";
 
 const KEYS = ["settings.auth.username", "settings.auth.token", "settings.host"];
 
@@ -62,9 +63,18 @@ export const restoreSignIn = async () => {
 	setContext({ signedIn: true });
 };
 
+// the window starts again: asks before something that is not saved is lost
+const canLeave = async () => {
+	if (hasDrafts() && !(await confirmAction("document.discardTitle", "document.discard")))
+		return false;
+
+	clearDrafts();
+	return true;
+};
+
 // SWITCH ACCOUNT: to a saved server. The window starts again, so nothing of the other server is left.
 export const switchAccount = async (host) => {
-	if (!(await native.useAccount(host))) return;
+	if (!(await canLeave()) || !(await native.useAccount(host))) return;
 
 	localStorage.setItem("settings.host", host);
 	window.location.hash = "#/documents";
@@ -72,7 +82,9 @@ export const switchAccount = async (host) => {
 };
 
 // ADD SERVER: the active server stays saved, the login page opens
-export const leaveAccount = () => {
+export const leaveAccount = async () => {
+	if (!(await canLeave())) return;
+
 	native.send("leaveAccount");
 	localStorage.removeItem("settings.host");
 	window.location.hash = "#/login";

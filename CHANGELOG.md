@@ -16,6 +16,12 @@
 - Edit the pages of a PDF: delete, move and rotate them, or split the document. The result is a new version or new documents.
 - Send documents by e-mail (if it is set up on the server), and download the selected ones as ZIP.
 - The history of a document: who changed what and when.
+- What is not saved stays when you switch to another tab, a dot marks the tab. Closing the tab or the app asks first.
+- "Done & Next" files a document and opens the next one in the inbox in the same tab, "Done" only files the open one.
+- Go to the previous or next document of the list (`⌥⌘←`, `⌥⌘→`), move through the list with the arrow keys, open with Enter, Quick Look with the space bar.
+- The PDF has zoom, text that can be selected and copied, and a search (`⌘F`).
+- The documents can be shown as a compact list with correspondent, type, date and amount.
+- A message tells that a document is saved, and an empty list says why it is empty.
 
 ### Fixed
 
@@ -25,8 +31,14 @@
 - Rotating and merging did not work with servers before version 3.
 - The sorting shows "Best match" for a search, as it is sorted.
 
+- Saving only sends what you changed, so changes of others at the same document are not overwritten.
+- Closing a tab in the background no longer leaves the open one.
+
 ### Changed
 
+- Deleting does not ask anymore, it can be undone for a few seconds. The documents go to the trash of the server (servers before version 2.13 have none, there the app still asks).
+- The list is where it was when you come back from a document.
+- The filters above the list are behind the button "Filter", the active ones are shown and removed with a click.
 - The content of a document is further down in the form, below the tags, the date and the custom fields.
 
 ## 0.2.5

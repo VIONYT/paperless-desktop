@@ -325,14 +325,64 @@
 
 /* PDF preview */
 .pdf-viewer {
-	width: 100%;
+	display: flex;
+	flex-direction: column;
 	height: 100%;
-	overflow-y: auto;
 	background-color: #8e8e93;
 }
 
+.pdf-tools {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 10px;
+	background-color: #f5f5f4;
+	border-bottom: 1px solid #c7c7cc;
+}
+
+.pdf-tools .form-control {
+	width: 190px;
+	min-width: 60px;
+}
+
+.pdf-tools .btn-group {
+	flex: none;
+	white-space: nowrap;
+}
+
+.pdf-zoom {
+	min-width: 60px;
+}
+
+.pdf-area {
+	position: relative;
+	flex: 1;
+}
+
+/* pdf.js needs this position */
 .pdf-pages {
-	padding: 16px 16px 0;
+	position: absolute;
+	inset: 0;
+	overflow: auto;
+	outline: none;
+}
+
+/* pdf.js calculates with the default of the browser, otherwise the text is not at its place on the page */
+.pdf-pages .pdfViewer,
+.pdf-pages .pdfViewer * {
+	box-sizing: content-box;
+}
+
+/* the loading icon of pdf.js is not part of the app */
+.pdf-pages .pdfViewer .page.loadingIcon::after {
+	background: none;
+}
+
+/* the text of a page can be selected, everything else in the window can not */
+.pdf-pages .textLayer {
+	-webkit-user-select: text;
+	user-select: text;
 }
 
 .pdf-page {
@@ -1160,4 +1210,120 @@ html.vibrancy body:not(:has(.window)) {
 .btn:disabled {
 	cursor: default;
 	opacity: 0.45;
+}
+
+/* ---- short messages at the bottom of the window ---- */
+.toast-area {
+	position: absolute;
+	right: 0;
+	bottom: 28px;
+	left: 0;
+	z-index: 90;
+	display: flex;
+	justify-content: center;
+	/* only the message itself catches clicks */
+	pointer-events: none;
+}
+
+.toast {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 9px 16px;
+	color: #fff;
+	pointer-events: auto;
+	background-color: rgba(40, 40, 42, 0.95);
+	border-radius: 9px;
+	box-shadow: 0 3px 14px rgba(0, 0, 0, 0.3);
+}
+
+.empty-list {
+	padding: 90px 20px;
+	text-align: center;
+	color: #6e6e73;
+}
+
+.empty-list .icon {
+	float: none;
+	font-size: 48px;
+}
+
+/* ---- the documents as lines ---- */
+.document-row {
+	display: grid;
+	grid-template-columns: 22px minmax(120px, 3fr) 1.4fr 1.1fr 100px 90px;
+	gap: 10px;
+	align-items: center;
+	float: none;
+	width: auto;
+	height: auto;
+	margin: 0;
+	padding: 6px 14px;
+	text-align: left;
+	color: inherit;
+	border-bottom: 1px solid #ededed;
+}
+
+.document-row > span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.document-head {
+	font-size: 11px;
+	color: #6e6e73;
+}
+
+.document-row.selected {
+	background-color: #e3f1e6;
+}
+
+.document-row .document-item-check {
+	position: static;
+	width: 20px;
+	height: 20px;
+	line-height: 17px;
+}
+
+.document-amount {
+	text-align: right;
+}
+
+.document-row.searching {
+	height: auto;
+}
+
+.filter-panel {
+	padding-top: 0;
+}
+
+.filter-chip {
+	background-color: #e3f1e6;
+	border-radius: 12px;
+}
+
+.filter-chip .icon {
+	float: none;
+	margin: 0;
+	font-size: 11px;
+}
+
+html.dark .empty-list,
+html.dark .document-head {
+	color: #a1a1a6;
+}
+
+html.dark .document-row {
+	border-color: #3a3a3c;
+}
+
+html.dark .document-row.selected,
+html.dark .filter-chip {
+	background-color: #24432b;
+}
+
+html.dark .pdf-tools {
+	background-color: #2c2c2e;
+	border-color: #3a3a3c;
 }

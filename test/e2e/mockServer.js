@@ -4,13 +4,16 @@ const http = require("http");
 const now = () => new Date().toISOString();
 const page = (results) => ({ count: results.length, next: null, previous: null, results });
 
-// a PDF with three empty pages
+// a PDF with three pages, there is text on the first one
+const TEXT = "BT /F1 12 Tf 20 100 Td (Hello invoice) Tj ET";
 const PDF = Buffer.from(
 	"%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 4 0 R 5 0 R]/Count 3>>endobj\n" +
-		[3, 4, 5]
+		"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]/Contents 6 0 R/Resources<</Font<</F1 7 0 R>>>>>>endobj\n" +
+		[4, 5]
 			.map((id) => id + " 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\n")
 			.join("") +
-		"trailer<</Root 1 0 R>>\n%%EOF"
+		`6 0 obj<</Length ${TEXT.length}>>stream\n${TEXT}\nendstream endobj\n` +
+		"7 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
 );
 
 const DOC = {
@@ -42,6 +45,8 @@ let bulkPolls = 0;
 let saved = DOC;
 let links = [];
 let views = [];
+// more documents, a test can add some: { <id>: document }
+const extras = {};
 
 // the search "many" has two pages, a second page without the search is a mistake of the app
 const documents = (url) => {
@@ -65,9 +70,15 @@ const documents = (url) => {
 				}
 			: page([found(2, "Second hit")]);
 
-	if (url.searchParams.get("is_in_inbox")) return page(saved.tags.includes(5) ? [saved] : []);
+	if (url.searchParams.get("query") === "nothing") return page([]);
+	if (url.searchParams.get("is_in_inbox"))
+		return page([saved, ...Object.values(extras)].filter(({ tags }) => tags.includes(5)));
 
-	return page([isPage("1") ? { ...saved, modified: now() } : found(3, "Not a hit")]);
+	return page(
+		isPage("1")
+			? [{ ...saved, modified: "2024-05-02T00:00:00Z" }, ...Object.values(extras)]
+			: [found(3, "Not a hit")]
+	);
 };
 
 const routes = {
@@ -168,6 +179,21 @@ const startMockServer = () =>
 			requests.push(req.method + " " + req.url);
 			res.setHeader("x-version", "3.6.3");
 
+			const extra = extras[(/^\/api\/documents\/(\d+)\/$/.exec(url.pathname) || [])[1]];
+			if (extra) {
+				let body = "";
+				req.on("data", (chunk) => (body += chunk));
+				req.on("end", () => {
+					if (body) {
+						bodies.push({ path: url.pathname, data: JSON.parse(body) });
+						Object.assign(extra, JSON.parse(body));
+					}
+					res.setHeader("content-type", "application/json");
+					res.end(JSON.stringify(extra));
+				});
+				return;
+			}
+
 			if (req.method === "PATCH" && url.pathname === "/api/documents/1/") {
 				let body = "";
 				req.on("data", (chunk) => (body += chunk));
@@ -227,6 +253,9 @@ const startMockServer = () =>
 				close: () => server.close(),
 				saved: () => saved,
 				bodies,
+				add: (doc) => {
+					extras[doc.id] = { ...DOC, custom_fields: [], tags: [], ...doc };
+				},
 				views: () => views
 			})
 		);
