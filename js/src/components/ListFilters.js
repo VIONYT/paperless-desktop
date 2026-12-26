@@ -31,7 +31,7 @@ class SaveView extends React.Component {
 		if (!view) return;
 
 		const cleared = Object.fromEntries(KEYS.map((key) => [key, null]));
-		this.props.onChange({ ...cleared, ...view.filters });
+		this.props.onChange({ query: null, ...cleared, ...view.filters });
 	}
 
 	save(event) {

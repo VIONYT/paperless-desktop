@@ -1,12 +1,14 @@
 // The filters of the document list as parameters of the API of paperless-ngx.
-// filters: { correspondent, tag, documentType, storagePath, from, to, ordering } (all optional, ids and dates)
+// filters: { query, correspondent, tag, documentType, storagePath, from, to, ordering } (all optional, ids and dates)
 
 export const ORDERINGS = ["-created", "created", "-added", "added", "title", "-title"];
 
 export const filterParams = (filters = {}) => {
-	const params = {
-		ordering: ORDERINGS.includes(filters.ordering) ? filters.ordering : "-created"
-	};
+	const params = {};
+	if (filters.query) params.query = filters.query;
+	// the results of a search are sorted by relevance, unless an order was chosen
+	if (ORDERINGS.includes(filters.ordering)) params.ordering = filters.ordering;
+	else if (!filters.query) params.ordering = "-created";
 	if (filters.correspondent) params.correspondent__id = filters.correspondent;
 	if (filters.tag) params.tags__id__all = filters.tag;
 	if (filters.documentType) params.document_type__id = filters.documentType;

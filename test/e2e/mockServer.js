@@ -28,9 +28,39 @@ const DOC = {
 	]
 };
 
+let bulkPolls = 0;
+let links = [];
+
+// the search "many" has two pages, a second page without the search is a mistake of the app
+const documents = (url) => {
+	const isPage = (number) => (url.searchParams.get("page") || "1") === number;
+	const found = (id, title) => ({ ...DOC, id, title, modified: "2024-05-02T00:00:00Z" });
+
+	if (url.searchParams.get("query") === "many")
+		return isPage("1")
+			? { ...page([found(1, "Doc A")]), next: "/api/documents/?page=2" }
+			: page([found(2, "Second hit")]);
+
+	return page([isPage("1") ? { ...DOC, modified: now() } : found(3, "Not a hit")]);
+};
+
 const routes = {
 	"/api/token/": () => ({ token: "token" }),
-	"/api/documents/": () => page([{ ...DOC, modified: now() }]),
+	"/api/documents/": documents,
+	// a bulk edit is only queued, the task is finished at the third question
+	"/api/documents/rotate/": () => {
+		bulkPolls = 0;
+		return { result: "OK", task_id: "bulk" };
+	},
+	"/api/documents/1/share_links/": () => links,
+	"/api/share_links/": () => {
+		links = [{ id: 1, slug: "abc", expiration: "2099-01-01T00:00:00Z" }];
+		return links[0];
+	},
+	"/api/share_links/1/": () => {
+		links = [];
+		return {};
+	},
 	"/api/documents/1/": () => DOC,
 	"/api/documents/1/notes/": () => [{ id: 3, note: "hello", created: now() }],
 	"/api/document_types/": () =>
@@ -39,8 +69,15 @@ const routes = {
 	"/api/custom_fields/": () => page([{ id: 9, name: "Reminder", data_type: "date" }]),
 	"/api/trash/": () => page([{ id: 5, title: "Old", deleted_at: now() }]),
 	// the tasks of API version 10
-	"/api/tasks/": () =>
-		page([
+	"/api/tasks/": (url) => {
+		if (url.searchParams.get("task_id") === "bulk") {
+			bulkPolls += 1;
+			return page([
+				{ id: 2, task_id: "bulk", status: bulkPolls < 3 ? "started" : "success" }
+			]);
+		}
+
+		return page([
 			{
 				id: 1,
 				task_id: "a",
@@ -49,7 +86,8 @@ const routes = {
 				result_data: { document_id: 4 },
 				date_created: now()
 			}
-		])
+		]);
+	}
 };
 
 // resolves to { port, requests (the log of "METHOD /path?query"), close() }
@@ -76,7 +114,7 @@ const startMockServer = () =>
 			res.statusCode = url.pathname === "/api/users/" ? 403 : 200;
 			res.setHeader("content-type", "application/json");
 			const answer = routes[url.pathname];
-			res.end(JSON.stringify(answer ? answer() : page([])));
+			res.end(JSON.stringify(answer ? answer(url) : page([])));
 		});
 
 		server.listen(0, () =>

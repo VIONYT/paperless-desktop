@@ -19,3 +19,26 @@ export const tasksOf = (data) =>
 
 // the first task of an answer, or null
 export const firstTask = (data) => tasksOf(data)[0] || null;
+
+const FINISHED = ["SUCCESS", "FAILURE", "REVOKED"];
+// not every user may see the tasks: stop after a few answers without the task
+const MAX_MISSING = 5;
+
+// WAIT FOR TASK: asks with `loadTask` (resolves to a task or null) until the task is finished.
+// Resolves to the finished task, or to null if it takes too long or can not be seen.
+export const waitForTask = async (loadTask, { interval = 500, timeout = 120000 } = {}) => {
+	const end = Date.now() + timeout;
+	let missing = 0;
+
+	/* eslint-disable no-await-in-loop -- one question after the other is the point of polling */
+	while (Date.now() < end && missing < MAX_MISSING) {
+		const task = await loadTask().catch(() => null);
+		if (task && FINISHED.includes(task.status)) return task;
+
+		missing = task ? 0 : missing + 1;
+		await new Promise((resolve) => setTimeout(resolve, interval));
+	}
+	/* eslint-enable no-await-in-loop */
+
+	return null;
+};
