@@ -36,15 +36,15 @@ jobs:
             - name: TEMP picture of the window
               if: always()
               run: |
-                  hdiutil attach build/Paperless-darwin-arm64.dmg
+                  hdiutil attach build/Paperless-darwin-arm64.dmg > /dev/null
                   open /Volumes/Paperless
                   sleep 6
-                  screencapture -x build/light.png
+                  screencapture -x light.png
                   osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
                   sleep 4
-                  screencapture -x build/dark.png
-            - uses: actions/upload-artifact@v7
-              if: always()
-              with:
-                  name: TEMP-window
-                  path: build/*.png
+                  screencapture -x dark.png
+                  for name in light dark; do
+                    sips -g pixelWidth -g pixelHeight $name.png
+                    sips -s format jpeg -s formatOptions 60 --resampleWidth 1100 $name.png --out $name.jpg > /dev/null
+                    base64 -b 200 -i $name.jpg | sed "s/^/IMG-$name /"
+                  done

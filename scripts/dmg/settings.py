@@ -12,7 +12,8 @@ format = "UDZO"
 filesystem = "HFS+"
 files = [app, (os.path.join(here, "help.html"), HELP)]
 symlinks = {"Applications": "/Applications"}
-hide_extensions = [name, HELP]
+# not the one of the app: that adds data of Finder to it, which breaks its signature
+hide_extensions = [HELP]
 icon = os.path.join(here, "..", "..", "icon.icns")
 
 background = os.path.join(here, "background.png")
