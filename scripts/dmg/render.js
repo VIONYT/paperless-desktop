@@ -9,7 +9,7 @@ const { app, BrowserWindow } = require("electron");
 const fs = require("fs");
 const path = require("path");
 
-const SIZE = { width: 660, height: 500 };
+const SIZE = { width: 660, height: 540 };
 
 app.commandLine.appendSwitch("force-device-scale-factor", "2");
 app.whenReady().then(async () => {

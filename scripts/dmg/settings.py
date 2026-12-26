@@ -17,8 +17,9 @@ hide_extensions = [HELP]
 icon = os.path.join(here, "..", "..", "icon.icns")
 
 background = os.path.join(here, "background.png")
-# the second pair is the size, with the title bar
-window_rect = ((240, 160), (660, 528))
+# the second pair is the size with the title bar. It is a bit higher than needed, otherwise there is a scroll bar;
+# the picture is higher than the window, so nothing white is below it.
+window_rect = ((240, 120), (660, 552))
 default_view = "icon-view"
 show_toolbar = False
 show_sidebar = False
