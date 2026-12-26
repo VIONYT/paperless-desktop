@@ -33,3 +33,22 @@ jobs:
               with:
                   name: Paperless-macOS
                   path: build/*.dmg
+            - name: TEMP picture of the window
+              if: always()
+              run: |
+                  # like a user with an open Finder window, path bar, status bar and extensions
+                  defaults write com.apple.finder ShowPathbar -bool true
+                  defaults write com.apple.finder ShowStatusBar -bool true
+                  defaults write com.apple.finder ShowSidebar -bool true
+                  defaults write NSGlobalDomain AppleShowAllExtensions -bool true
+                  killall Finder || true
+                  sleep 3
+                  open "$HOME"
+                  sleep 4
+                  # what a double click does
+                  open build/Paperless-darwin-arm64.dmg
+                  sleep 12
+                  screencapture -x light.png
+                  osascript -e 'tell application "Finder" to get {name, bounds, sidebar width} of every Finder window' || true
+                  sips -s format jpeg -s formatOptions 60 --resampleWidth 1100 light.png --out light.jpg > /dev/null
+                  base64 -b 200 -i light.jpg | sed "s/^/IMG-light /"

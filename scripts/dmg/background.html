@@ -4,17 +4,21 @@
 <html>
 	<meta charset="utf-8" />
 	<style>
+		html {
+			/* bigger than the window, see settings.py */
+			height: 1000px;
+			background: linear-gradient(#fbfdfb, #e6f2e8 540px);
+		}
 		body {
 			/* the margin of the heading must not move the page */
 			display: flow-root;
 			position: relative;
 			width: 660px;
-			height: 540px;
 			margin: 0;
 			overflow: hidden;
 			font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
 			color: #1d2b21;
-			background: linear-gradient(#fbfdfb, #e6f2e8);
+			height: 540px;
 		}
 		h1 {
 			margin: 26px 0 3px;

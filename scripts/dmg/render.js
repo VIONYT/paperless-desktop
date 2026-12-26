@@ -3,13 +3,13 @@
  *
  *   npm run dmg:background
  *
- * It needs a display, on Linux: xvfb-run -a -s "-screen 0 1600x1200x24" npm run dmg:background
+ * It needs a display, on Linux: xvfb-run -a -s "-screen 0 3000x2200x24" npm run dmg:background
  */
 const { app, BrowserWindow } = require("electron");
 const fs = require("fs");
 const path = require("path");
 
-const SIZE = { width: 660, height: 540 };
+const SIZE = { width: 1400, height: 1000 };
 
 app.commandLine.appendSwitch("force-device-scale-factor", "2");
 app.whenReady().then(async () => {

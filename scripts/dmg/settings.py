@@ -18,7 +18,7 @@ icon = os.path.join(here, "..", "..", "icon.icns")
 
 background = os.path.join(here, "background.png")
 # the second pair is the size with the title bar. It is a bit higher than needed, otherwise there is a scroll bar;
-# the picture is higher than the window, so nothing white is below it.
+# the picture is bigger than the window, so nothing is white next to it if the user makes it bigger.
 window_rect = ((240, 120), (660, 552))
 default_view = "icon-view"
 show_toolbar = False
@@ -30,3 +30,29 @@ arrange_by = None
 icon_size = 112
 text_size = 13
 icon_locations = {name: (165, 184), "Applications": (495, 184), HELP: (112, 382)}
+
+
+def create_hook(mount_point, options):
+    """Makes the Mac open the window of the image when it is mounted, with the size from above.
+
+    Without it the image can end up in a normal Finder window. This is what `bless --openfolder` did, which
+    refuses to work on Apple Silicon: the third number of the Finder info of the volume is the folder to open.
+    """
+    import ctypes
+    import struct
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    # ATTR_BIT_MAP_COUNT, ATTR_CMN_FNDRINFO and ATTR_VOL_INFO of <sys/attr.h>
+    attributes = struct.pack("HHIIIII", 5, 0, 0x4000, 0x80000000, 0, 0, 0)
+    path = mount_point.encode()
+
+    def check(result):
+        if result != 0:
+            raise OSError(ctypes.get_errno(), "The window of the image could not be set")
+
+    # the answer starts with its length
+    answer = ctypes.create_string_buffer(36)
+    check(libc.getattrlist(path, attributes, answer, ctypes.c_size_t(36), ctypes.c_ulong(0)))
+    info = list(struct.unpack(">8I", answer.raw[4:]))
+    info[2] = os.stat(mount_point).st_ino
+    check(libc.setattrlist(path, attributes, struct.pack(">8I", *info), ctypes.c_size_t(32), ctypes.c_ulong(0)))
