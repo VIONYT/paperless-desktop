@@ -6,6 +6,18 @@ export const isAuthError = (err) => statusOf(err) === 401;
 
 export const isForbidden = (err) => statusOf(err) === 403;
 
+// is a version of the server ("3.6.3") at least the wanted one ("3.2")?
+export const isAtLeast = (version, wanted) => {
+	const parts = (text) =>
+		String(text || "")
+			.split(".")
+			.map((part) => parseInt(part, 10) || 0);
+	const [has, needs] = [parts(version), parts(wanted)];
+	const index = needs.findIndex((part, i) => part !== (has[i] || 0));
+
+	return index < 0 || (has[index] || 0) > needs[index];
+};
+
 const textsOf = (data) =>
 	data && typeof data === "object" ? Object.values(data).flatMap(textsOf) : [data];
 

@@ -9,11 +9,21 @@
 - Suggestions of the server for correspondent, tags, document type, storage path and date, a click takes them over. For documents in the inbox they are there from the start, for the others with the button "Suggest".
 - Inbox in the sidebar: the documents with an inbox tag, with their number there and at the icon in the dock. "Done" saves a document and takes it out of the inbox.
 - Archive number (ASN) with a button for the next free number. The search finds it with `asn:123`.
+- Search: the server completes the words while you type, and every result shows the text around the found words.
+- Saved views are kept on the server, so they are the same on every Mac and in the web interface. Views of older versions of the app are moved there at the first start. Views made in the web interface work, also with filters the app does not have.
+- Tags are shown as a tree. Where a tag belongs can be changed in the list of tags (paperless-ngx 2.19 and newer).
+- Duplicates: a filter above the list (paperless-ngx 3.2 and newer), and a document shows others with the same file (version 3 and newer).
+- Edit the pages of a PDF: delete, move and rotate them, or split the document. The result is a new version or new documents.
+- Send documents by e-mail (if it is set up on the server), and download the selected ones as ZIP.
+- The history of a document: who changed what and when.
 
 ### Fixed
 
 - After saving a document the form showed the old values again, and saving once more would have written them back.
 - A save that fails keeps what was typed. If the server does not accept a value, the message says why, e.g. an archive number that is already used.
+
+- Rotating and merging did not work with servers before version 3.
+- The sorting shows "Best match" for a search, as it is sorted.
 
 ### Changed
 

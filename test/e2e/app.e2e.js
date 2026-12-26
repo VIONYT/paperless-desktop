@@ -73,8 +73,14 @@ test("sorts the list by the server", async () => {
 
 test("a search keeps its query on the next page, after coming back and until it is cleared", async () => {
 	await win.fill(".search-bar input", "many");
+	await win.waitForSelector('#search-words option[value="manual"]', { state: "attached" });
 	await win.press(".search-bar input", "Enter");
 	await win.waitForSelector('.document-item:has-text("Second hit")');
+	assert.strictEqual(await win.inputValue('select[aria-label="Sort by"]'), "", "by relevance");
+	// the found word is marked, HTML in the text of a document stays text
+	assert.strictEqual(await win.innerText(".document-item-excerpt mark"), "many");
+	assert.match(await win.innerText(".document-item-excerpt"), /<img src=x>/);
+	assert.strictEqual(await win.locator(".document-item-excerpt img").count(), 0);
 	assert.strictEqual(await win.locator('.document-item:has-text("Not a hit")').count(), 0);
 
 	await go("#/reminders");
@@ -103,6 +109,70 @@ test("a bulk edit loads the documents again when the task of the server is finis
 		.slice(0, reloaded())
 		.filter((request) => request.includes("task_id=bulk"));
 	assert.strictEqual(polls.length, 3);
+	await win.keyboard.press("Escape");
+});
+
+test("views are kept on the server, also the ones of an older version of the app", async () => {
+	// as version 0.2 stored them
+	await win.evaluate(() =>
+		localStorage.setItem(
+			"documents.views." + localStorage.getItem("settings.host"),
+			JSON.stringify([{ name: "Old view", filters: { tag: 6, ordering: "title" } }])
+		)
+	);
+	await win.reload();
+	const choose = 'select[aria-label="Views"]';
+	await win.waitForSelector(choose);
+	assert.deepStrictEqual(server.views()[0].filter_rules, [{ rule_type: 6, value: "6" }]);
+	assert.strictEqual(
+		await win.evaluate(
+			() => Object.keys(localStorage).filter((k) => k.includes("views")).length
+		),
+		0
+	);
+
+	const asked = win.waitForRequest((r) => r.url().includes("has_duplicates=true"));
+	await win.check('.filter-check:has-text("Only duplicates") input');
+	await asked;
+	await win.click('button:has-text("Save View")');
+	await win.fill('input[placeholder="Name of the view"]', "Twins");
+	await win.press('input[placeholder="Name of the view"]', "Enter");
+	await win.waitForSelector(choose + ' option:has-text("Twins")', { state: "attached" });
+	assert.ok(server.views()[1].filter_rules.some(({ rule_type: type }) => type === 50));
+
+	const applied = win.waitForRequest((r) => r.url().includes("tags__id__all=6"));
+	await win.selectOption(choose, { label: "Old view" });
+	assert.ok(!(await applied).url().includes("has_duplicates"));
+	await win.waitForSelector('.nav-group-item.active:has-text("Tax")');
+	await win.click('.nav-group-item.active:has-text("Tax")');
+});
+
+test("the tags in the sidebar are a tree", async () => {
+	const left = (name) =>
+		win.locator(`.sidebar .nav-group-item:has-text("${name}")`).evaluate((el) => el.offsetLeft);
+	assert.ok((await left("Tax")) > (await left("Work")));
+});
+
+test("selected documents are sent by e-mail and downloaded as ZIP", async () => {
+	await win.hover(".document-item");
+	await win.click(".document-item-check");
+	await win.click('.selection-bar button:has-text("E-Mail")');
+	await win.fill("#email-to", "jane@example.com");
+	await win.fill("#email-message", "Hello");
+	await win.click('.app-dialog button:has-text("Send")');
+	await win.waitForSelector(".app-dialog", { state: "detached" });
+	const mail = server.bodies.find(({ path: p }) => p === "/api/documents/email/").data;
+	assert.deepStrictEqual(mail.documents, [1]);
+	assert.strictEqual(mail.addresses, "jane@example.com");
+	assert.ok(mail.subject, "the title is the subject");
+
+	const file = path.join(userData, "test.zip");
+	await app.evaluate(({ session }, target) => {
+		session.defaultSession.once("will-download", (event, item) => item.setSavePath(target));
+	}, file);
+	await win.click('.selection-bar button:has-text("ZIP")');
+	for (let i = 0; i < 30 && !fs.existsSync(file); i += 1) await win.waitForTimeout(100);
+	assert.strictEqual(fs.readFileSync(file, "utf8"), '"zip"');
 	await win.keyboard.press("Escape");
 });
 
@@ -213,6 +283,52 @@ test("a document shows the PDF, the versions and the notes", async () => {
 	assert.strictEqual(await win.locator(".document-extras p").count(), 1);
 });
 
+test("the history and the duplicates of a document are shown", async () => {
+	await win.click('button:has-text("Show History")');
+	await win.waitForSelector('.history-entry:has-text("jane")');
+	await win.waitForSelector('.history-entry:has-text("– → ACME")');
+	assert.strictEqual(await win.innerText(".document-duplicates a"), "Twin");
+});
+
+test("the pages of a PDF are deleted, moved and split", async () => {
+	const saved = () => server.bodies.filter(({ path: p }) => p.endsWith("/edit_pdf/"));
+	await win.click('button:has-text("Edit Pages")');
+	await win.waitForSelector(".pdf-editor-page canvas");
+	assert.strictEqual(await win.locator(".pdf-editor-page").count(), 3);
+	assert.ok(
+		await win.isDisabled('button:has-text("Save as New Version")'),
+		"nothing changed yet"
+	);
+
+	await win.click('button[aria-label="Delete page 1"]');
+	await win.click('button[aria-label="Move page 3 to the left"]');
+	await win.click('button:has-text("Save as New Version")');
+	await win.waitForSelector(".pdf-editor", { state: "detached" });
+	const [{ data }] = saved();
+	assert.deepStrictEqual(data.operations, [
+		{ page: 3, rotate: 0, doc: 0 },
+		{ page: 2, rotate: 0, doc: 0 }
+	]);
+	assert.deepStrictEqual([data.update_document, data.delete_original], [true, false]);
+
+	await win.click('button:has-text("Edit Pages")');
+	await win.waitForSelector(".pdf-editor-page canvas");
+	await win.click('button[aria-label="Start a new document with page 2"]');
+	assert.ok(
+		await win.isDisabled('button:has-text("Save as New Version")'),
+		"a split is no version"
+	);
+	await win.click('button:has-text("Split into 2 Documents")');
+	await win.waitForSelector(".pdf-editor", { state: "detached" });
+	const split = saved()[1].data;
+	assert.deepStrictEqual(
+		split.operations.map(({ doc }) => doc),
+		[0, 1, 1]
+	);
+	assert.deepStrictEqual([split.update_document, split.delete_original], [false, false]);
+	await win.waitForSelector(".pdf-pages canvas");
+});
+
 test("a missing right (403) does not sign the user out", async () => {
 	// the message box of the app is a native dialog, it is answered by the test
 	await app.evaluate(({ dialog }) => {
@@ -223,7 +339,7 @@ test("a missing right (403) does not sign the user out", async () => {
 	await win.waitForTimeout(800);
 
 	assert.strictEqual(await win.evaluate(() => window.location.hash), "#/document/1");
-	assert.strictEqual(await win.locator(".pdf-pages canvas").count(), 1);
+	assert.strictEqual(await win.locator(".pdf-pages canvas").count(), 3);
 });
 
 test("a share link has an end and can be deleted", async () => {

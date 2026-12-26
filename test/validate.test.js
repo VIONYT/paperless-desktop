@@ -135,3 +135,14 @@ test("the server says what is wrong with a value", async () => {
 	assert.strictEqual(serverMessage(answer(500, { detail: "x" })), null);
 	assert.strictEqual(serverMessage(new Error("network")), null);
 });
+
+test("the version of the server is compared by numbers", async () => {
+	const { isAtLeast } = await import("../js/src/http.mjs");
+
+	assert.ok(isAtLeast("3.2.0", "3.2"));
+	assert.ok(isAtLeast("3.10.1-dev", "3.2"));
+	assert.ok(isAtLeast("4.0.0", "3.2"));
+	assert.ok(!isAtLeast("3.1.9", "3.2"));
+	assert.ok(!isAtLeast("2.20.0", "3.2"));
+	assert.ok(!isAtLeast(null, "3.2"));
+});

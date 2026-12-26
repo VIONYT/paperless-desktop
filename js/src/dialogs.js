@@ -11,6 +11,15 @@ export const confirmDelete = (titleKey, values) =>
 		cancel: t("common.cancel")
 	});
 
+// CONFIRM ACTION: the same for something else, `acceptKey` is the text of the button
+export const confirmAction = (titleKey, acceptKey) =>
+	native.confirm({
+		title: t(titleKey),
+		message: "",
+		accept: t(acceptKey),
+		cancel: t("common.cancel")
+	});
+
 // the servers of the own computer are reached without leaving it, an unencrypted connection is fine
 const LOCAL_HOSTS = ["localhost", "127.0.0.1", "[::1]"];
 

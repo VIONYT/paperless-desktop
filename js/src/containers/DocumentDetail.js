@@ -5,12 +5,14 @@ import DocumentStore from "../stores/DocumentStore";
 import ToolbarActions from "../actions/ToolbarActions";
 import DocumentDetailForm from "../components/DocumentDetailForm";
 import DocumentRender from "../components/DocumentRender";
+import PdfEditor from "../components/PdfEditor";
 import bus from "../bus";
 import { setContext } from "../context";
 import native from "../native";
 import { downloadUrl } from "../api";
 import { confirmDelete } from "../dialogs";
 import { onRetry } from "../errors";
+import { notify } from "../utils";
 import { t } from "../i18n";
 import withRouter from "../withRouter";
 
@@ -18,7 +20,9 @@ class DocumentDetail extends React.Component {
 	// CONSTRUCTOR
 	constructor(props) {
 		super(props);
-		this.state = { version: null };
+		// `renders` counts how often the pages were shown again, because the server made a new version
+		this.state = { version: null, editing: false, renders: 0 };
+		this.onNewest = () => this.setState((state) => ({ renders: state.renders + 1 }));
 		this.onChange = this.onChange.bind(this);
 		this.unsubscribe = [];
 	}
@@ -45,7 +49,7 @@ class DocumentDetail extends React.Component {
 	// COMPONENT DID UPDATE: another document was opened in this view
 	componentDidUpdate(prevProps) {
 		if (prevProps.params.id !== this.props.params.id) {
-			this.setState({ doc: null, version: null });
+			this.setState({ doc: null, version: null, editing: false });
 			DocumentActions.getDocument(this.props.params.id);
 		}
 	}
@@ -163,6 +167,14 @@ class DocumentDetail extends React.Component {
 		this.setState((state) => ({ doc: { ...state.doc, ...changes } }));
 	}
 
+	// PAGES SAVED: the server still has to work on it (text recognition), so it shows up a moment later
+	onPagesSaved({ version, removed }) {
+		this.setState({ editing: false });
+		if (version) bus.trigger("versions.added");
+		if (removed) bus.trigger("tabs.closeCurrent");
+		notify(t("pages.saved"), t(version ? "pages.savedVersion" : "pages.savedDocuments"));
+	}
+
 	// RENDER
 	render() {
 		if (!this.state.doc) return null;
@@ -170,11 +182,19 @@ class DocumentDetail extends React.Component {
 		return (
 			<div className="pane-group">
 				<div className="pane-two-third">
-					<DocumentRender
-						key={this.state.version || "latest"}
-						doc={this.state.doc}
-						version={this.state.version}
-					/>
+					{this.state.editing ? (
+						<PdfEditor
+							doc={this.state.doc}
+							onClose={() => this.setState({ editing: false })}
+							onSaved={this.onPagesSaved.bind(this)}
+						/>
+					) : (
+						<DocumentRender
+							key={this.state.version || "latest" + this.state.renders}
+							doc={this.state.doc}
+							version={this.state.version}
+						/>
+					)}
 				</div>
 				<div className="pane pane-one-third">
 					<DocumentDetailForm
@@ -183,6 +203,8 @@ class DocumentDetail extends React.Component {
 						saveDoc={this.save.bind(this)}
 						version={this.state.version}
 						onVersion={(version) => this.setState({ version })}
+						onNewest={this.onNewest}
+						onEditPages={() => this.setState({ editing: true })}
 					/>
 				</div>
 			</div>

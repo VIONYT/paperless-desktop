@@ -1,7 +1,7 @@
 import { Actions, createActions } from "../flux.mjs";
 import { request } from "../api";
 import { filterParams } from "../filters.mjs";
-import { firstTask, waitForTask } from "../tasks.mjs";
+import { runBulkEdit } from "../bulkEdit";
 
 // RELOAD DOCUMENTS: loads the changed documents again, the list shows the changes without a new page load
 const reloadDocuments = (actions, ids) =>
@@ -12,20 +12,6 @@ const reloadDocuments = (actions, ids) =>
 	})
 		.then((result) => actions.documentsUpdated(result.data.results))
 		.catch(actions.bulkEditFail);
-
-// WAIT FOR BULK EDIT: paperless-ngx 3.5 and newer only queue the change and answer with the id of a
-// task, older servers are done with the answer. Rejects if the task failed.
-const waitForBulkEdit = async (result) => {
-	const taskId = result.data && result.data.task_id;
-	if (!taskId) return;
-
-	const task = await waitForTask(() =>
-		request({ method: "get", url: "/api/tasks/", params: { task_id: taskId } }).then((answer) =>
-			firstTask(answer.data)
-		)
-	);
-	if (task && task.status !== "SUCCESS") throw new Error(task.result);
-};
 
 // DOCUMENTS ACTIONS
 class DocumentsActions extends Actions {
@@ -64,30 +50,9 @@ class DocumentsActions extends Actions {
 		this.actions.getDocuments({ query: query });
 	}
 
-	// BULK EDIT: changes or deletes several documents at once, `method` is one of the methods of
-	// paperless-ngx: "delete", "set_correspondent", "modify_tags", "rotate" or "merge" (see the
-	// parameters there). Rotating and merging have their own endpoints since API version 10, older
-	// servers only know them at the bulk edit endpoint.
-	bulkEdit(ids, method, parameters = {}) {
-		const legacy = () =>
-			request({
-				method: "post",
-				url: "/api/documents/bulk_edit/",
-				data: { documents: ids, method: method, parameters: parameters }
-			});
-		const own = ["rotate", "merge"].includes(method);
-
-		(own
-			? request({
-					method: "post",
-					url: "/api/documents/" + method + "/",
-					data: { documents: ids, ...parameters }
-				}).catch((err) =>
-					err.response && err.response.status === 404 ? legacy() : Promise.reject(err)
-				)
-			: legacy()
-		)
-			.then(waitForBulkEdit)
+	// BULK EDIT: changes several documents with one request, the list shows the result
+	bulkEdit(ids, method, parameters) {
+		runBulkEdit(ids, method, parameters)
 			.then(() =>
 				method === "delete"
 					? this.actions.deleteDocumentsSuccess(ids)

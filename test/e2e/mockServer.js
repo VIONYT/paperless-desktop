@@ -4,10 +4,13 @@ const http = require("http");
 const now = () => new Date().toISOString();
 const page = (results) => ({ count: results.length, next: null, previous: null, results });
 
-// a PDF with one empty page
+// a PDF with three empty pages
 const PDF = Buffer.from(
-	"%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n" +
-		"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF"
+	"%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R 4 0 R 5 0 R]/Count 3>>endobj\n" +
+		[3, 4, 5]
+			.map((id) => id + " 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\n")
+			.join("") +
+		"trailer<</Root 1 0 R>>\n%%EOF"
 );
 
 const DOC = {
@@ -22,6 +25,8 @@ const DOC = {
 	created: "2024-05-01",
 	added: "2024-05-02",
 	archived_file_name: "a.pdf",
+	mime_type: "application/pdf",
+	duplicate_documents: [{ id: 3, title: "Twin", deleted_at: null }],
 	custom_fields: [
 		{ field: 9, value: "2099-01-01" },
 		{ field: 10, value: "EUR12.30" }
@@ -36,6 +41,7 @@ let bulkPolls = 0;
 // the document 1 as it is on the server, a PATCH changes it
 let saved = DOC;
 let links = [];
+let views = [];
 
 // the search "many" has two pages, a second page without the search is a mistake of the app
 const documents = (url) => {
@@ -44,7 +50,19 @@ const documents = (url) => {
 
 	if (url.searchParams.get("query") === "many")
 		return isPage("1")
-			? { ...page([found(1, "Doc A")]), next: "/api/documents/?page=2" }
+			? {
+					...page([
+						{
+							...found(1, "Doc A"),
+							// the text of a document can contain anything, also HTML
+							__search_hit__: {
+								highlights:
+									"so <b>many</b> &lt;img src=x&gt; <img src=x onerror=alert(1)>"
+							}
+						}
+					]),
+					next: "/api/documents/?page=2"
+				}
 			: page([found(2, "Second hit")]);
 
 	if (url.searchParams.get("is_in_inbox")) return page(saved.tags.includes(5) ? [saved] : []);
@@ -56,6 +74,20 @@ const routes = {
 	"/api/token/": () => ({ token: "token" }),
 	"/api/documents/": documents,
 	// a bulk edit is only queued, the task is finished at the third question
+	"/api/documents/edit_pdf/": () => ({ result: "OK" }),
+	"/api/documents/email/": () => ({ message: "Email sent" }),
+	"/api/documents/bulk_download/": () => "zip",
+	"/api/documents/1/history/": () => [
+		{
+			id: 1,
+			timestamp: now(),
+			action: "update",
+			actor: { id: 1, username: "jane" },
+			changes: { correspondent: ["None", "7"] }
+		}
+	],
+	"/api/search/autocomplete/": () => ["manual", "many"],
+	"/api/saved_views/": () => page(views),
 	"/api/documents/rotate/": () => {
 		bulkPolls = 0;
 		return { result: "OK", task_id: "bulk" };
@@ -82,7 +114,8 @@ const routes = {
 	"/api/tags/": () =>
 		page([
 			{ id: 5, name: "New", is_inbox_tag: true },
-			{ id: 6, name: "Tax", is_inbox_tag: false }
+			{ id: 6, name: "Tax", is_inbox_tag: false, parent: 8 },
+			{ id: 8, name: "Work", is_inbox_tag: false, parent: null }
 		]),
 	"/api/documents/1/notes/": () => [{ id: 3, note: "hello", created: now() }],
 	"/api/document_types/": () =>
@@ -129,9 +162,11 @@ const routes = {
 const startMockServer = () =>
 	new Promise((resolve) => {
 		const requests = [];
+		const bodies = [];
 		const server = http.createServer((req, res) => {
 			const url = new URL(req.url, "http://localhost");
 			requests.push(req.method + " " + req.url);
+			res.setHeader("x-version", "3.6.3");
 
 			if (req.method === "PATCH" && url.pathname === "/api/documents/1/") {
 				let body = "";
@@ -146,7 +181,26 @@ const startMockServer = () =>
 				});
 				return;
 			}
-			req.resume();
+
+			// what is sent is kept for the tests, the saved views are really changed
+			let sent = "";
+			req.on("data", (chunk) => (sent += chunk));
+			req.on("end", () => {
+				if (sent.startsWith("{"))
+					bodies.push({ path: url.pathname, data: JSON.parse(sent) });
+			});
+			if (url.pathname.startsWith("/api/saved_views/") && req.method !== "GET") {
+				req.on("end", () => {
+					const id = Number(url.pathname.split("/")[3]);
+					if (req.method === "DELETE") views = views.filter((view) => view.id !== id);
+					else if (id)
+						views = views.map((v) => (v.id === id ? { ...v, ...JSON.parse(sent) } : v));
+					else views.push({ id: views.length + 1, ...JSON.parse(sent) });
+					res.setHeader("content-type", "application/json");
+					res.end("{}");
+				});
+				return;
+			}
 
 			if (url.pathname === "/api/documents/1/preview/") {
 				res.setHeader("content-type", "application/pdf");
@@ -171,7 +225,9 @@ const startMockServer = () =>
 				port: server.address().port,
 				requests,
 				close: () => server.close(),
-				saved: () => saved
+				saved: () => saved,
+				bodies,
+				views: () => views
 			})
 		);
 	});

@@ -9,10 +9,9 @@ import Sidebar from "../components/Sidebar";
 import DocumentItem from "../components/DocumentItem";
 import bus from "../bus";
 import native from "../native";
-import SelectionBar from "../components/SelectionBar";
+import DocumentSelection from "../components/DocumentSelection";
 import { setContext } from "../context";
 import { nextSelection, commonCorrespondent, commonTags } from "../selection.mjs";
-import { runDocumentCommand } from "../documentCommands";
 import ListFilters from "../components/ListFilters";
 import { request, isAuthError } from "../api";
 import { filterParams } from "../filters.mjs";
@@ -109,12 +108,12 @@ class Documents extends React.Component {
 	onChange(state) {
 		// documents that are gone (e.g. deleted) are not selected anymore
 		const ids = state.documents.map((doc) => doc.id);
-		this.setState({
+		this.setState((current) => ({
 			...state,
 			// while the list is loading the store still has the filters of the list before
-			filters: state.isLoading ? this.state.filters : state.filters,
-			selection: this.state.selection.filter((id) => ids.includes(id))
-		});
+			filters: state.isLoading ? current.filters : state.filters,
+			selection: current.selection.filter((id) => ids.includes(id))
+		}));
 	}
 
 	// SELECT: a click on a document (with shift: everything up to it)
@@ -238,31 +237,17 @@ class Documents extends React.Component {
 				/>
 				<div className="pane">
 					<ListFilters
-						filters={{ ordering: "-created", ...this.state.filters }}
+						filters={this.state.filters}
 						onChange={this.applyFilters.bind(this)}
 					/>
 					{selection.length > 0 ? (
-						<SelectionBar
-							count={selection.length}
+						<DocumentSelection
+							documents={unique(documents).filter(({ id }) => selection.includes(id))}
 							total={unique(documents).length}
+							router={this.props.router}
 							onSelectAll={this.selectAll.bind(this)}
 							onClear={this.clearSelection.bind(this)}
 							onMenu={(kind) => this.showMenu(selection, kind)}
-							onMerge={() =>
-								DocumentsActions.bulkEdit(selection, "merge", {
-									metadata_document_id: selection[0],
-									delete_originals: false
-								})
-							}
-							onRotate={() =>
-								DocumentsActions.bulkEdit(selection, "rotate", { degrees: 90 })
-							}
-							onDelete={() =>
-								runDocumentCommand(
-									{ action: "delete", documentIds: selection },
-									this.props.router
-								)
-							}
 						/>
 					) : null}
 					{unique(documents).map((doc) => (
@@ -271,6 +256,7 @@ class Documents extends React.Component {
 							tags={tags}
 							selected={selection.includes(doc.id)}
 							selecting={selection.length > 0}
+							searching={!!this.state.filters.query}
 							onSelect={this.selectDocument.bind(this)}
 							onContextMenu={this.showContextMenu.bind(this)}
 							key={"document_list_" + doc.id}

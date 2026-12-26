@@ -57,16 +57,49 @@ export const needsValue = (op) => !WITHOUT_VALUE.includes(op);
 const pad = (number) => String(number).padStart(2, "0");
 const toDate = (d) => [d.getFullYear(), pad(d.getMonth() + 1), pad(d.getDate())].join("-");
 
-// CUSTOM FIELD QUERY: the filter { field, op, value } as the API expects it. "next30" is a period from
-// today on, it is calculated for every request, so a saved view stays up to date.
-export const customFieldQuery = ({ field, op, value }, today = new Date()) => {
-	const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+const queryOf = ({ field, op, value }, period) => {
 	const query = {
 		exists: ["exists", true],
 		true: ["exact", true],
 		false: ["exact", false],
-		next30: ["range", [toDate(today), toDate(end)]]
+		next30: ["range", period]
 	}[op] || [op, value];
 
 	return JSON.stringify([field, ...query]);
+};
+
+// CUSTOM FIELD QUERY: the filter { field, op, value } as the API expects it. "next30" is a period from
+// today on, it is calculated for every request, so it stays up to date.
+export const customFieldQuery = (filter, today = new Date()) => {
+	const end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+	return queryOf(filter, [toDate(today), toDate(end)]);
+};
+
+// for a saved view: the server (version 3.4 and newer) calculates the period
+const NEXT_30 = ["today", "in 30 days"];
+export const relativeFieldQuery = (filter) => queryOf(filter, NEXT_30);
+
+// PARSE FIELD QUERY: the filter of a query in a saved view, or null if the app can not show it
+export const parseFieldQuery = (text) => {
+	let query;
+	try {
+		query = JSON.parse(text);
+	} catch {
+		return null;
+	}
+	if (!Array.isArray(query) || query.length !== 3 || !Number.isInteger(query[0])) return null;
+
+	const [field, op, value] = query;
+	if (op === "exists" && value === true) return { field, op, value: null };
+	if (op === "exact" && typeof value === "boolean")
+		return { field, op: String(value), value: null };
+	if (op === "range" && JSON.stringify(value) === JSON.stringify(NEXT_30))
+		return { field, op: "next30", value: null };
+	if (
+		["icontains", "exact", "gte", "lte"].includes(op) &&
+		["string", "number"].includes(typeof value)
+	)
+		return { field, op, value };
+
+	return null;
 };

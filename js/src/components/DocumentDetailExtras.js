@@ -1,14 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
+import DocumentHistory from "./DocumentHistory";
 import ShareLinks from "./ShareLinks";
 import { request } from "../api";
 import { handleError } from "../errors";
 import { formatDate } from "../dates";
 import { t } from "../i18n";
 
-// Under the form of a document: the notes, similar documents and the links to share it.
-// props: { id }
-const DocumentDetailExtras = ({ id }) => {
+// Under the form of a document: the notes, the links to share it, documents with the same
+// file, similar documents and the history.
+// props: { id, duplicates: [{ id, title, deleted_at }] (paperless-ngx 3 and newer) }
+const DocumentDetailExtras = ({ id, duplicates = [] }) => {
 	const [notes, setNotes] = useState([]);
 	const [similar, setSimilar] = useState([]);
 	const [draft, setDraft] = useState("");
@@ -84,6 +86,21 @@ const DocumentDetailExtras = ({ id }) => {
 
 			<ShareLinks key={id} id={id} />
 
+			{duplicates.length > 0 ? (
+				<div className="form-group document-duplicates">
+					<label>{t("duplicates.title")}</label>
+					{duplicates.map((doc) => (
+						<div key={doc.id}>
+							{doc.deleted_at ? (
+								doc.title + " " + t("duplicates.inTrash")
+							) : (
+								<Link to={"/document/" + doc.id}>{doc.title}</Link>
+							)}
+						</div>
+					))}
+				</div>
+			) : null}
+
 			{similar.length > 0 ? (
 				<div className="form-group">
 					<label>{t("similar.title")}</label>
@@ -94,6 +111,8 @@ const DocumentDetailExtras = ({ id }) => {
 					))}
 				</div>
 			) : null}
+
+			<DocumentHistory key={"history" + id} id={id} />
 		</div>
 	);
 };

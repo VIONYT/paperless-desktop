@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router";
+import Excerpt from "./Excerpt";
 import TagDot from "./TagDot";
 import { thumbnailUrl } from "../api";
 import { formatDate } from "../dates";
@@ -38,10 +39,16 @@ class DocumentItem extends React.Component {
 	render() {
 		const doc = this.props.document;
 		const tags = this.props.tags;
+		const { __search_hit__: hit } = doc;
+		const excerpt = hit && (hit.highlights || hit.note_highlights);
 
 		return (
 			<Link
-				className={"document-item" + (this.props.selected ? " selected" : "")}
+				className={
+					"document-item" +
+					(this.props.selected ? " selected" : "") +
+					(this.props.searching ? " searching" : "")
+				}
 				to={"/document/" + doc.id}
 				aria-selected={this.props.selected}
 				onClick={(e) => this.handleClick(e, doc)}
@@ -75,6 +82,7 @@ class DocumentItem extends React.Component {
 						))}
 				</div>
 				<small>{formatDate(doc.created)}</small>
+				{excerpt ? <Excerpt html={excerpt} /> : null}
 			</Link>
 		);
 	}

@@ -13,6 +13,7 @@ import { applyTheme } from "../theme";
 import { isSignedIn } from "../auth";
 import { uploadFile } from "../uploads";
 import { runDocumentCommand } from "../documentCommands";
+import { notify } from "../utils";
 import { t } from "../i18n";
 import withRouter from "../withRouter";
 
@@ -22,8 +23,6 @@ const UPLOAD_TYPES =
 
 // the number of documents in the inbox is loaded again every minute, and after changes in the app
 const INBOX_INTERVAL = 60 * 1000;
-
-const showNotification = (title, body) => new window.Notification(title, { body: body });
 
 // UPLOAD FILE: errors are shown to the user, also the ones of the processing on the server
 const uploadOne = (file) => {
@@ -57,7 +56,7 @@ const uploadFiles = (files) => {
 	if (list.length === 0) return;
 
 	list.forEach(uploadOne);
-	showNotification(t("documents.uploading"), t("documents.uploadingBody"));
+	notify(t("documents.uploading"), t("documents.uploadingBody"));
 };
 
 class App extends React.Component {

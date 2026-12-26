@@ -6,6 +6,8 @@
  * and the translucent sidebar depend on the system.
  */
 const { _electron } = require("playwright-core");
+const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const { startDemoServer } = require("./demoServer");
 
@@ -13,9 +15,17 @@ const OUT = path.join(__dirname, "..", "docs", "screenshots");
 
 const main = async () => {
 	const server = await startDemoServer();
+	// an own folder: the sign in of the last time would skip the login
+	const userData = fs.mkdtempSync(path.join(os.tmpdir(), "paperless-screenshots-"));
 	const app = await _electron.launch({
 		executablePath: require("electron"),
-		args: [".", "--no-sandbox", "--use-mock-keychain", "--force-device-scale-factor=2"]
+		args: [
+			".",
+			"--no-sandbox",
+			"--use-mock-keychain",
+			"--force-device-scale-factor=2",
+			"--user-data-dir=" + userData
+		]
 	});
 
 	try {

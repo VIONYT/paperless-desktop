@@ -77,7 +77,7 @@ const FieldFilter = ({ value, onChange }) => {
 					value={draft.op}
 					onChange={(e) => change({ ...draft, op: e.target.value })}
 				>
-					{operatorsOf(definition).map((op) => (
+					{Array.from(new Set([...operatorsOf(definition), draft.op]), (op) => (
 						<option key={op} value={op}>
 							{t("fields.op." + op)}
 						</option>

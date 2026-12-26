@@ -62,6 +62,7 @@ const DOCUMENTS = [
 	archived_file_name: "document-" + (index + 1) + ".pdf",
 	custom_fields: [{ field: 2, value: "EUR160.00" }],
 	archive_serial_number: null,
+	mime_type: "application/pdf",
 	versions: []
 }));
 
@@ -133,6 +134,7 @@ const startDemoServer = () =>
 	new Promise((resolve) => {
 		const server = http.createServer((req, res) => {
 			const url = new URL(req.url, "http://localhost");
+			res.setHeader("x-version", "3.6.3");
 			req.resume();
 
 			const document = /^\/api\/documents\/(\d+)\/(thumb|preview)?\/?$/.exec(url.pathname);

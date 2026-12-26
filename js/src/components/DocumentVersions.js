@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import InlineText from "./InlineText";
+import bus from "../bus";
 import { request } from "../api";
 import { confirmDelete } from "../dialogs";
 import { handleError } from "../errors";
@@ -8,18 +9,27 @@ import { t } from "../i18n";
 
 // The versions of the file of a document (paperless-ngx 2.20 and newer; the answer of the server
 // has a list "versions", newest first). A click shows a version, a new one can be uploaded.
-// props: { id, version (the shown one, null = the latest), onVersion(id or null) }
-const DocumentVersions = ({ id, version, onVersion }) => {
+// props: { id, version (the shown one, null = the latest), onVersion(id or null), onNewest() }
+const DocumentVersions = ({ id, version, onVersion, onNewest }) => {
 	const [versions, setVersions] = useState(null);
 	const fileInput = useRef(null);
+	const newest = useRef(null);
 	const url = "/api/documents/" + id + "/";
 
 	const load = useCallback(
 		() =>
 			request({ method: "get", url })
-				.then((result) => setVersions(result.data.versions || null))
+				.then((result) => {
+					const list = result.data.versions || null;
+					const first = list && list.length > 0 ? list[0].id : null;
+					// the server finished a new version: the pages are shown again
+					if (newest.current !== null && first !== newest.current) onNewest();
+
+					newest.current = first;
+					setVersions(list);
+				})
 				.catch(() => setVersions(null)),
-		[url]
+		[url, onNewest]
 	);
 
 	useEffect(() => {
@@ -27,6 +37,12 @@ const DocumentVersions = ({ id, version, onVersion }) => {
 	}, [load]);
 
 	// a new version is consumed by the server like an upload, so it shows up a moment later
+	const loadLater = useCallback(
+		() => [3000, 10000, 30000, 60000].forEach((delay) => window.setTimeout(load, delay)),
+		[load]
+	);
+	useEffect(() => bus.on("versions.added", loadLater), [loadLater]);
+
 	const upload = (event) => {
 		const [file] = event.target.files;
 		if (!file) return;
@@ -39,7 +55,7 @@ const DocumentVersions = ({ id, version, onVersion }) => {
 			data,
 			headers: { "Content-Type": "multipart/form-data" }
 		})
-			.then(() => [3000, 10000].forEach((delay) => window.setTimeout(load, delay)))
+			.then(loadLater)
 			.catch((err) => handleError(err, "versions.uploadFailed"));
 		event.target.value = "";
 	};

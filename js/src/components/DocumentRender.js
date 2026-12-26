@@ -1,6 +1,6 @@
 import React from "react";
-import { loadPdfjs } from "../pdfLoader";
-import { previewUrl, request } from "../api";
+import { openPdf, renderPage } from "../pdfLoader";
+import { previewUrl } from "../api";
 import { t } from "../i18n";
 
 const IMAGE_FILE = /\.(png|jpe?g|gif|webp|tiff?|bmp)$/i;
@@ -12,24 +12,6 @@ const isImage = (doc) => {
 	if (doc.mime_type) return doc.mime_type.startsWith("image/");
 
 	return IMAGE_FILE.test(doc.original_file_name || "");
-};
-
-// the PDF as canvas, scaled to the given width (in CSS pixels)
-const renderPage = async (page, width) => {
-	const ratio = window.devicePixelRatio || 1;
-	const scale = (width / page.getViewport({ scale: 1 }).width) * ratio;
-	const viewport = page.getViewport({ scale: scale });
-
-	const canvas = document.createElement("canvas");
-	canvas.className = "pdf-page";
-	canvas.width = Math.floor(viewport.width);
-	canvas.height = Math.floor(viewport.height);
-	canvas.style.width = Math.floor(viewport.width / ratio) + "px";
-	canvas.style.height = Math.floor(viewport.height / ratio) + "px";
-
-	await page.render({ canvasContext: canvas.getContext("2d"), viewport: viewport }).promise;
-
-	return canvas;
 };
 
 class DocumentRender extends React.Component {
@@ -69,17 +51,7 @@ class DocumentRender extends React.Component {
 
 	// LOAD PDF: downloads the PDF and renders it
 	loadPdf() {
-		request({
-			method: "get",
-			url: "/api/documents/" + this.props.doc.id + "/preview/",
-			params: this.props.version ? { version: this.props.version } : {},
-			responseType: "arraybuffer"
-		})
-			.then((result) =>
-				loadPdfjs().then(
-					(pdfjs) => pdfjs.getDocument({ data: new Uint8Array(result.data) }).promise
-				)
-			)
+		openPdf(this.props.doc.id, this.props.version)
 			.then((pdf) => {
 				// the document was closed while it was loading
 				if (this.unmounted) return pdf.loadingTask.destroy();
