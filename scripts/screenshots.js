@@ -50,6 +50,8 @@ const main = async () => {
 
 		await win.click("button[type=submit]");
 		await win.waitForSelector(".document-item");
+		// the introduction of the first start
+		await win.click(".tour-bubble .btn-default");
 		await resize(1100, 720);
 		await win.waitForTimeout(1500);
 		await shot("documents");

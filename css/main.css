@@ -1327,3 +1327,67 @@ html.dark .pdf-tools {
 	background-color: #2c2c2e;
 	border-color: #3a3a3c;
 }
+
+/* ---- the introduction at the first start: everything is darker except what is explained ---- */
+.tour-spot {
+	position: fixed;
+	z-index: 200;
+	/* the app can be used meanwhile */
+	pointer-events: none;
+	border-radius: 8px;
+	box-shadow:
+		0 0 0 3px #2f9e4f,
+		0 0 0 9999px rgba(0, 0, 0, 0.45);
+	transition: all 0.2s ease-out;
+}
+
+.tour-spot.empty {
+	top: 50%;
+	left: 50%;
+	box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45);
+}
+
+.tour-bubble {
+	position: fixed;
+	z-index: 201;
+	width: 320px;
+	padding: 16px;
+	background-color: #fff;
+	border-radius: 10px;
+	box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+.tour-bubble h4 {
+	margin: 0 0 6px;
+	white-space: normal;
+	font-size: 15px;
+}
+
+.tour-bubble p {
+	margin: 0 0 10px;
+}
+
+.tour-try {
+	font-weight: 600;
+	color: #1f7a35;
+}
+
+.tour-buttons {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+html.dark .tour-bubble {
+	background-color: #2c2c2e;
+}
+
+html.dark .tour-try {
+	color: #6fcf87;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tour-spot {
+		transition: none;
+	}
+}

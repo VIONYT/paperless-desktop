@@ -7,6 +7,7 @@ import { Outlet } from "react-router";
 import UploadWidget from "../components/UploadWidget";
 import Banner from "../components/Banner";
 import Toast from "../components/Toast";
+import Tour from "../components/Tour";
 import native from "../native";
 import bus from "../bus";
 import { refreshInbox } from "../inbox";
@@ -138,6 +139,7 @@ class App extends React.Component {
 				</div>
 				<UploadWidget />
 				<Toast />
+				<Tour visible={onDocuments} />
 				<input
 					type="file"
 					multiple

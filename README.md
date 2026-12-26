@@ -117,6 +117,7 @@ on your own computer use `https://`; the app asks before it sends a password une
 ### Made for the Mac
 
 - **Menu bar icon**: show the app, upload or search from anywhere; drop files on the icon to upload them.
+- **Introduction** at the first start, it can be started again in the settings.
 - **Several servers**: every server you signed in to is saved and can be switched on the login page and in the settings.
 - **Offline**: the last list of documents and the thumbnails are still shown when the server cannot be reached.
 - **Native menu bar** with all commands and shortcuts. Items that make no sense are disabled.

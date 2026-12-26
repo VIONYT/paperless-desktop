@@ -16,6 +16,7 @@
 - Edit the pages of a PDF: delete, move and rotate them, or split the document. The result is a new version or new documents.
 - Send documents by e-mail (if it is set up on the server), and download the selected ones as ZIP.
 - The history of a document: who changed what and when.
+- A short introduction at the first start shows the most important things, it can be started again in the settings.
 - What is not saved stays when you switch to another tab, a dot marks the tab. Closing the tab or the app asks first.
 - "Done & Next" files a document and opens the next one in the inbox in the same tab, "Done" only files the open one.
 - Go to the previous or next document of the list (`⌥⌘←`, `⌥⌘→`), move through the list with the arrow keys, open with Enter, Quick Look with the space bar.

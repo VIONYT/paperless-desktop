@@ -65,6 +65,40 @@ test("signs in with the mock server", async () => {
 	assert.strictEqual(await win.locator(".document-item").count(), 1);
 });
 
+test("the first start shows a tour, once", async () => {
+	const title = (text) => win.waitForSelector(`.tour-bubble h4:text-is("${text}")`);
+	const next = () => win.click('.tour-bubble button:has-text("Next")');
+	await title("Welcome to Paperless");
+	await next();
+	await title("Inbox, correspondents and tags");
+	await next();
+	await title("Search");
+	// it waits while another page is open
+	await go("#/tags");
+	await win.waitForSelector(".tour-bubble", { state: "detached" });
+	await go("#/documents");
+	await title("Search");
+	await next();
+	// here the user does it: a click on the real button leads on
+	await title("Filter");
+	await win.click('.list-filters button:text-is("Filter")');
+	await win.waitForSelector(".filter-panel");
+	await title("Pictures or list");
+	await win.click('.list-filters button:text-is("Filter")');
+	await win.keyboard.press("Escape");
+	await win.focus(".tour-bubble button");
+	await win.keyboard.press("Escape");
+	await win.waitForSelector(".tour-bubble", { state: "detached" });
+	await win.reload();
+	await win.waitForSelector(".document-item");
+	assert.strictEqual(await win.locator(".tour-bubble").count(), 0);
+
+	await go("#/settings");
+	await win.click('button:has-text("Show Introduction")');
+	await title("Welcome to Paperless");
+	await win.click('.tour-bubble button:has-text("Skip")');
+});
+
 test("sorts the list by the server", async () => {
 	await win.selectOption(".list-filters select >> nth=0", "title");
 	await win.waitForTimeout(500);
