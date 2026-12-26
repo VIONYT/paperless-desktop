@@ -60,8 +60,10 @@ on your own computer use `https://`; the app asks before it sends a password une
 >
 > ```bash
 > xattr -cr /Applications/Paperless.app
-> codesign --force --deep --sign - /Applications/Paperless.app
 > ```
+>
+> Versions before 0.2.4 also need `codesign --force --deep --sign - /Applications/Paperless.app`, otherwise macOS ends
+> the app at the start ("Code Signature Invalid").
 >
 > The app checks at the start whether a newer release exists and offers its download page (also in the app menu).
 > Installing updates by itself needs a signed app, see [Releases](#releases).
