@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router";
+import DocumentsStore from "../stores/DocumentsStore";
 import ToolbarStore from "../stores/ToolbarStore";
 import bus from "../bus";
 import { t } from "../i18n";
@@ -19,6 +20,9 @@ const NAVIGATION = [
 	]
 ];
 
+// the search of the list that is shown, "" if there is none
+const activeQuery = () => DocumentsStore.getState().filters.query || "";
+
 const currentRoute = () => location.hash.replace("#", "").split("?")[0];
 
 class Header extends React.Component {
@@ -31,6 +35,8 @@ class Header extends React.Component {
 			items: ToolbarStore.getState().items
 		};
 		this.searchInput = null;
+		this.query = activeQuery();
+		this.onDocumentsChange = () => this.showQuery();
 		this.onHashChange = () => this.setState({ route: currentRoute() });
 		this.onToolbarChange = (state) => this.setState({ items: state.items });
 	}
@@ -42,6 +48,7 @@ class Header extends React.Component {
 		);
 		window.addEventListener("hashchange", this.onHashChange);
 		ToolbarStore.listen(this.onToolbarChange);
+		DocumentsStore.listen(this.onDocumentsChange);
 		this.unsubscribeFind = bus.on("command:find", () => this.focusSearch());
 	}
 
@@ -50,6 +57,7 @@ class Header extends React.Component {
 		this.unsubscribe();
 		this.unsubscribeFind();
 		ToolbarStore.unlisten(this.onToolbarChange);
+		DocumentsStore.unlisten(this.onDocumentsChange);
 		window.removeEventListener("hashchange", this.onHashChange);
 	}
 
@@ -60,6 +68,16 @@ class Header extends React.Component {
 		if (query.length === 0) bus.trigger("loadAllDocuments");
 		else if (query.length > 2 && event.keyCode === 13)
 			bus.trigger("searchDocuments", { query: query });
+	}
+
+	// SHOW QUERY: the search field follows the list, e.g. a saved view ends the search. Only when the
+	// search changed, so nothing is overwritten while the user types.
+	showQuery() {
+		const query = activeQuery();
+		if (query === this.query) return;
+
+		this.query = query;
+		if (this.searchInput) this.searchInput.value = query;
 	}
 
 	// FOCUS SEARCH: the menu "Find" shows the documents and puts the cursor in the search field
@@ -127,6 +145,7 @@ class Header extends React.Component {
 						<div className="search-bar pull-right">
 							<input
 								type="search"
+								defaultValue={activeQuery()}
 								onKeyUp={this.handleSearchInputChanged.bind(this)}
 								className="form-control"
 								placeholder={t("nav.search")}

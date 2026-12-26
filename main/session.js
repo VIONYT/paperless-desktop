@@ -45,9 +45,11 @@ const allowServerAnswers = (details, callback) => {
 	callback({ responseHeaders: { ...headers, ...CORS_HEADERS, ...cache } });
 };
 
-// the app only needs notifications (reminders), nothing else is granted
-const allowNotificationsOnly = (webContents, permission, callback) => {
-	callback(permission === "notifications");
+// the app only needs notifications (reminders) and to copy share links, nothing else is granted
+const ALLOWED = ["notifications", "clipboard-sanitized-write"];
+
+const allowNeededOnly = (webContents, permission, callback) => {
+	callback(ALLOWED.includes(permission));
 };
 
 const setupSession = () => {
@@ -55,7 +57,7 @@ const setupSession = () => {
 
 	webRequest.onBeforeSendHeaders(addToken);
 	webRequest.onHeadersReceived(allowServerAnswers);
-	session.defaultSession.setPermissionRequestHandler(allowNotificationsOnly);
+	session.defaultSession.setPermissionRequestHandler(allowNeededOnly);
 };
 
 module.exports = { setupSession };

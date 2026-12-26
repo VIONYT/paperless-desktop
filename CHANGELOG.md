@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.5
+
+### Fixed
+
+- Search: scrolling down loads more results of the search, no longer other documents. The search also stays when you come back from a document (the search field shows it), and the filters above the list and in the sidebar narrow it down.
+- The list no longer skips a page of documents when you scroll down after coming back from a document.
+- Changes of several documents (tags, correspondent, rotate, merge, delete) wait until the server is done, paperless-ngx 3.5 and newer make them in the background. The list no longer shows the old state, and a failed change is reported.
+- A new share link is really copied. The app had blocked its own access to the clipboard and said "copied" anyway.
+
+### Changed
+
+- Share links end after 7 days, you can also choose 1 day, 30 days or no end. The links of a document are listed under the form and can be copied and deleted.
+
 ## 0.2.4
 
 ### Fixed

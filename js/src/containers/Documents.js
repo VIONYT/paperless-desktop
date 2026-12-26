@@ -34,7 +34,10 @@ class Documents extends React.Component {
 			...DocumentsStore.getState(),
 			filters: {
 				...stored,
-				ordering: stored.ordering || localStorage.getItem("documents.ordering")
+				// a search is sorted by relevance
+				ordering:
+					stored.ordering ||
+					(stored.query ? null : localStorage.getItem("documents.ordering"))
 			},
 			tags: TagsStore.getState().tags,
 			correspondents: CorrespondentsStore.getState().correspondents,

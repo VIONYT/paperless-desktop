@@ -52,19 +52,22 @@ class DocumentsStore extends Store {
 
 	// GET DOCUMENTS SUCCESS
 	getDocumentsSuccess(result) {
-		// another filter than before starts with an empty list
-		if (JSON.stringify(this.filters) !== JSON.stringify(result.filters)) {
-			this.resetDocuments();
-		}
+		// a late answer with more documents of a filter that is not active anymore
+		const sameFilters = JSON.stringify(this.filters) === JSON.stringify(result.filters);
+		if (result.page > 1 && !sameFilters) return false;
 
+		// the first page starts the list again
+		if (result.page === 1) this.resetDocuments();
 		this.documents = this.documents.concat(result.data.results);
-		this.page += 1;
+		this.page = result.page;
 		this.filters = result.filters;
 		this.isLoading = false;
 		this.next = result.data.next;
 
 		if (this.page === 1 && isUnfiltered(result.filters))
 			writeCache(this.documents.slice(0, 50));
+
+		return true;
 	}
 
 	// GET DOCUMENTS FAIL

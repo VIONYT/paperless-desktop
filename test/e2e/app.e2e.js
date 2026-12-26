@@ -67,6 +67,41 @@ test("sorts the list by the server", async () => {
 	assert.ok(server.requests.some((request) => request.includes("ordering=title")));
 });
 
+test("a search keeps its query on the next page, after coming back and until it is cleared", async () => {
+	await win.fill(".search-bar input", "many");
+	await win.press(".search-bar input", "Enter");
+	await win.waitForSelector('.document-item:has-text("Second hit")');
+	assert.strictEqual(await win.locator('.document-item:has-text("Not a hit")').count(), 0);
+
+	await go("#/reminders");
+	await win.waitForSelector(".search-bar", { state: "detached" });
+	await go("#/documents");
+	await win.waitForSelector('.document-item:has-text("Second hit")');
+	assert.strictEqual(await win.inputValue(".search-bar input"), "many");
+
+	await win.fill(".search-bar input", "");
+	await win.press(".search-bar input", "Backspace");
+	await win.waitForSelector('.document-item:has-text("Second hit")', { state: "detached" });
+});
+
+test("a bulk edit loads the documents again when the task of the server is finished", async () => {
+	await win.hover(".document-item");
+	await win.click(".document-item-check");
+	const start = server.requests.length;
+	await win.click('button:has-text("Rotate")');
+
+	const requests = () => server.requests.slice(start);
+	const reloaded = () => requests().findIndex((request) => request.includes("id__in="));
+	for (let i = 0; i < 50 && reloaded() < 0; i += 1) await win.waitForTimeout(100);
+
+	assert.ok(reloaded() > 0, "the documents were loaded again");
+	const polls = requests()
+		.slice(0, reloaded())
+		.filter((request) => request.includes("task_id=bulk"));
+	assert.strictEqual(polls.length, 3);
+	await win.keyboard.press("Escape");
+});
+
 test("the management page shows the tasks of the new API and survives a 403", async () => {
 	await go("#/manage");
 	await win.click('button:has-text("Tasks")');
@@ -98,6 +133,25 @@ test("a missing right (403) does not sign the user out", async () => {
 
 	assert.strictEqual(await win.evaluate(() => window.location.hash), "#/document/1");
 	assert.strictEqual(await win.locator(".pdf-pages canvas").count(), 1);
+});
+
+test("a share link has an end and can be deleted", async () => {
+	const posted = win.waitForRequest(
+		(request) => request.method() === "POST" && request.url().endsWith("/api/share_links/")
+	);
+	await win.click('.share-links button:has-text("Create Share Link")');
+	const { expiration } = (await posted).postDataJSON();
+	const days = (new Date(expiration) - Date.now()) / 86400000;
+	assert.ok(days > 6.9 && days <= 7, "7 days: " + expiration);
+
+	await win.waitForSelector('.share-link:has-text("/share/abc")');
+	await win.waitForSelector('.share-link button:has-text("Copied")');
+	const copied = await app.evaluate(({ clipboard }) => clipboard.readText());
+	assert.match(copied, /\/share\/abc$/);
+	// the message box was replaced in the test above, 0 is "Delete"
+	await win.click('.share-link button[aria-label="Delete"]');
+	await win.waitForSelector(".share-link", { state: "detached" });
+	assert.ok(server.requests.includes("DELETE /api/share_links/1/"));
 });
 
 test("the toolbar stays in one row at the smallest window width", async () => {

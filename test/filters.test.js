@@ -26,6 +26,12 @@ test("filterParams builds the parameters of the API", async () => {
 		}
 	);
 	assert.strictEqual(filterParams({ ordering: "bogus" }).ordering, "-created");
+	// a search keeps its query on every page and is sorted by relevance
+	assert.deepStrictEqual(filterParams({ query: "tax", tag: 3 }), {
+		query: "tax",
+		tags__id__all: 3
+	});
+	assert.strictEqual(filterParams({ query: "tax", ordering: "title" }).ordering, "title");
 	assert.ok(hasExtraFilter({ from: "2024-01-01" }));
 	assert.ok(!hasExtraFilter({ tag: 1 }));
 });

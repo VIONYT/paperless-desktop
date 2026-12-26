@@ -932,3 +932,17 @@ html.vibrancy body:not(:has(.window)) {
 	-webkit-user-select: text;
 	user-select: text;
 }
+
+/* ---- the public links of a document ---- */
+.share-links select {
+	margin-bottom: 6px;
+}
+
+.share-link {
+	margin-top: 8px;
+}
+
+/* a link is one long word */
+.share-link .selectable {
+	overflow-wrap: anywhere;
+}

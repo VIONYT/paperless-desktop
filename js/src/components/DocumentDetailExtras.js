@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
-import { request, getHost } from "../api";
+import ShareLinks from "./ShareLinks";
+import { request } from "../api";
 import { handleError } from "../errors";
 import { formatDate } from "../dates";
 import { t } from "../i18n";
 
-// Under the form of a document: the notes, similar documents and a link to share the document.
+// Under the form of a document: the notes, similar documents and the links to share it.
 // props: { id }
 const DocumentDetailExtras = ({ id }) => {
 	const [notes, setNotes] = useState([]);
 	const [similar, setSimilar] = useState([]);
 	const [draft, setDraft] = useState("");
-	const [link, setLink] = useState("");
 	const url = "/api/documents/" + id + "/notes/";
 
 	const loadNotes = useCallback(
@@ -34,7 +34,6 @@ const DocumentDetailExtras = ({ id }) => {
 				setSimilar(result.data.results.filter((doc) => doc.id !== Number(id)))
 			)
 			.catch(() => setSimilar([]));
-		setLink("");
 	}, [id, loadNotes]);
 
 	const addNote = () => {
@@ -52,22 +51,6 @@ const DocumentDetailExtras = ({ id }) => {
 		request({ method: "delete", url, params: { id: noteId } })
 			.then(loadNotes)
 			.catch((err) => handleError(err, "notes.removeFailed"));
-
-	// the link is copied, the person who gets it needs no account
-	const share = () =>
-		request({
-			method: "post",
-			url: "/api/share_links/",
-			data: { document: Number(id), file_version: "archive" }
-		})
-			.then((result) => {
-				const shared = getHost() + "/share/" + result.data.slug;
-				setLink(shared);
-				navigator.clipboard.writeText(shared).catch(() => {
-					// the link is shown anyway
-				});
-			})
-			.catch((err) => handleError(err, "share.failed"));
 
 	return (
 		<div className="document-extras">
@@ -99,13 +82,7 @@ const DocumentDetailExtras = ({ id }) => {
 				</button>
 			</div>
 
-			<div className="form-group">
-				<label>{t("share.title")}</label>
-				<button type="button" className="btn btn-default" onClick={share}>
-					{t("share.create")}
-				</button>
-				{link ? <p className="selectable">{t("share.copied") + " " + link}</p> : null}
-			</div>
+			<ShareLinks key={id} id={id} />
 
 			{similar.length > 0 ? (
 				<div className="form-group">

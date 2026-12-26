@@ -41,7 +41,7 @@ keychain instead of a browser tab.
 
 - **Native.** Electron 45 for Apple Silicon (M1 and newer) and Intel, one universal build too.
 - **Small and private.** No account, no tracking. The app only talks to your own server.
-- **Current.** Works with the API of paperless-ngx 2.x (API versions 9 and 10), including document versions.
+- **Current.** Works with the API of paperless-ngx 2.x and 3.x (API versions 9 and 10), including document versions.
 
 ## Install
 
@@ -80,7 +80,7 @@ on your own computer use `https://`; the app asks before it sends a password une
 - **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/)) or image next to a form for
   title, correspondent, document type, storage path, content, tags and date.
 - **Versions** of a document: show an older one, upload a new one, name and delete versions.
-- **Notes**, **similar documents** and **share links** in the document view.
+- **Notes**, **similar documents** and **share links** (with an end, to copy and delete) in the document view.
 - **Quick Look** with the space bar, **share** with the macOS share menu, and **open in the default app** to print.
 - **Multiple selection** (`⌘`-click, `⇧`-click, `⇧⌘A`) with bulk actions: correspondent, tags, merge, rotate and delete.
 - **Context menu** on a document or on the selection.

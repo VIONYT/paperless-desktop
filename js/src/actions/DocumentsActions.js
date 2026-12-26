@@ -1,6 +1,7 @@
 import { Actions, createActions } from "../flux.mjs";
 import { request } from "../api";
 import { filterParams } from "../filters.mjs";
+import { firstTask, waitForTask } from "../tasks.mjs";
 
 // RELOAD DOCUMENTS: loads the changed documents again, the list shows the changes without a new page load
 const reloadDocuments = (actions, ids) =>
@@ -11,6 +12,20 @@ const reloadDocuments = (actions, ids) =>
 	})
 		.then((result) => actions.documentsUpdated(result.data.results))
 		.catch(actions.bulkEditFail);
+
+// WAIT FOR BULK EDIT: paperless-ngx 3.5 and newer only queue the change and answer with the id of a
+// task, older servers are done with the answer. Rejects if the task failed.
+const waitForBulkEdit = async (result) => {
+	const taskId = result.data && result.data.task_id;
+	if (!taskId) return;
+
+	const task = await waitForTask(() =>
+		request({ method: "get", url: "/api/tasks/", params: { task_id: taskId } }).then((answer) =>
+			firstTask(answer.data)
+		)
+	);
+	if (task && task.status !== "SUCCESS") throw new Error(task.result);
+};
 
 // DOCUMENTS ACTIONS
 class DocumentsActions extends Actions {
@@ -37,23 +52,16 @@ class DocumentsActions extends Actions {
 			url: "/api/documents/",
 			params: { ...filterParams(filters), page: page }
 		})
-			.then((result) => this.actions.getDocumentsSuccess({ data: result.data, filters }))
+			.then((result) =>
+				this.actions.getDocumentsSuccess({ data: result.data, filters, page })
+			)
 			.catch((err) => this.actions.getDocumentsFail({ err, filters }));
 	}
 
 	// SEARCH DOCUMENTS
 	searchDocuments(query) {
-		this.actions.setLoading(true);
 		this.actions.resetDocuments();
-
-		request({ method: "get", url: "/api/documents/", params: { query: query } })
-			.then((result) => {
-				return this.actions.getDocumentsSuccess({
-					data: result.data,
-					filters: { query: query }
-				});
-			})
-			.catch((err) => this.actions.getDocumentsFail({ err, filters: { query } }));
+		this.actions.getDocuments({ query: query });
 	}
 
 	// BULK EDIT: changes or deletes several documents at once, `method` is one of the methods of
@@ -79,6 +87,7 @@ class DocumentsActions extends Actions {
 				)
 			: legacy()
 		)
+			.then(waitForBulkEdit)
 			.then(() =>
 				method === "delete"
 					? this.actions.deleteDocumentsSuccess(ids)
