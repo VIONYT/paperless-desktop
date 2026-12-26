@@ -17,9 +17,10 @@ hide_extensions = [HELP]
 icon = os.path.join(here, "..", "..", "icon.icns")
 
 background = os.path.join(here, "background.png")
-# the second pair is the size with the title bar. It is a bit higher than needed, otherwise there is a scroll bar;
-# the picture is bigger than the window, so nothing is white next to it if the user makes it bigger.
-window_rect = ((240, 120), (660, 552))
+# The second pair is the size with the title bar. 60 of the height are for the path bar and the status bar, which
+# Finder shows here too if the user has turned them on. The picture is bigger than the window, so nothing is white
+# next to it if the user makes it bigger.
+window_rect = ((240, 100), (660, 612))
 default_view = "icon-view"
 show_toolbar = False
 show_sidebar = False

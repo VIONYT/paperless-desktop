@@ -50,5 +50,15 @@ jobs:
                   sleep 12
                   screencapture -x light.png
                   osascript -e 'tell application "Finder" to get {name, bounds, sidebar width} of every Finder window' || true
-                  sips -s format jpeg -s formatOptions 60 --resampleWidth 1100 light.png --out light.jpg > /dev/null
-                  base64 -b 200 -i light.jpg | sed "s/^/IMG-light /"
+                  hdiutil detach /Volumes/Paperless
+                  defaults write com.apple.finder ShowPathbar -bool false
+                  defaults write com.apple.finder ShowStatusBar -bool false
+                  killall Finder || true
+                  sleep 3
+                  open build/Paperless-darwin-arm64.dmg
+                  sleep 12
+                  screencapture -x dark.png
+                  for name in light dark; do
+                    sips -s format jpeg -s formatOptions 60 --resampleWidth 1100 $name.png --out $name.jpg > /dev/null
+                    base64 -b 200 -i $name.jpg | sed "s/^/IMG-$name /"
+                  done
