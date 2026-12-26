@@ -32,12 +32,13 @@ class SidebarTagItem extends React.Component {
 
 	// RENDER
 	render() {
-		const { tag } = this.props;
+		const { tag, depth } = this.props;
 
 		return (
 			<span
 				className={"nav-group-item" + (this.state.active ? " active" : "")}
 				role="button"
+				style={depth > 0 ? { marginLeft: depth * 14 } : null}
 				tabIndex={0}
 				onClick={this.setTagFilter.bind(this)}
 				onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && this.setTagFilter()}

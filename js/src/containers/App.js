@@ -6,12 +6,16 @@ import RemindersNotification from "../components/RemindersNotification";
 import { Outlet } from "react-router";
 import UploadWidget from "../components/UploadWidget";
 import Banner from "../components/Banner";
+import Toast from "../components/Toast";
+import Tour from "../components/Tour";
 import native from "../native";
 import bus from "../bus";
+import { refreshInbox } from "../inbox";
 import { applyTheme } from "../theme";
 import { isSignedIn } from "../auth";
 import { uploadFile } from "../uploads";
 import { runDocumentCommand } from "../documentCommands";
+import { notify } from "../utils";
 import { t } from "../i18n";
 import withRouter from "../withRouter";
 
@@ -19,7 +23,8 @@ import withRouter from "../withRouter";
 const UPLOAD_TYPES =
 	".pdf,.png,.jpg,.jpeg,.gif,.tif,.tiff,.webp,.txt,.csv,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp";
 
-const showNotification = (title, body) => new window.Notification(title, { body: body });
+// the number of documents in the inbox is loaded again every minute, and after changes in the app
+const INBOX_INTERVAL = 60 * 1000;
 
 // UPLOAD FILE: errors are shown to the user, also the ones of the processing on the server
 const uploadOne = (file) => {
@@ -53,13 +58,16 @@ const uploadFiles = (files) => {
 	if (list.length === 0) return;
 
 	list.forEach(uploadOne);
-	showNotification(t("documents.uploading"), t("documents.uploadingBody"));
+	notify(t("documents.uploading"), t("documents.uploadingBody"));
 };
 
 class App extends React.Component {
 	// COMPONENT DID MOUNT
 	componentDidMount() {
+		refreshInbox();
+		this.inboxInterval = window.setInterval(refreshInbox, INBOX_INTERVAL);
 		this.unsubscribe = [
+			bus.on("inbox.refresh", refreshInbox),
 			native.on("openDocument", (id) => this.props.router.push("/document/" + id)),
 			// the menu bar, only when signed in
 			native.on("navigate", (route) => isSignedIn() && this.props.router.push(route)),
@@ -74,6 +82,7 @@ class App extends React.Component {
 
 	// COMPONENT WILL UNMOUNT
 	componentWillUnmount() {
+		window.clearInterval(this.inboxInterval);
 		this.unsubscribe.forEach((unsubscribe) => unsubscribe());
 	}
 
@@ -129,6 +138,8 @@ class App extends React.Component {
 					<DropOverlay onDrop={uploadFiles} />
 				</div>
 				<UploadWidget />
+				<Toast />
+				<Tour visible={onDocuments} />
 				<input
 					type="file"
 					multiple

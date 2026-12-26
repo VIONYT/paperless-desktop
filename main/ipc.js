@@ -9,6 +9,7 @@ const {
 	isModalRoute,
 	isDocumentId,
 	clampSize,
+	parseBadge,
 	isServerUrl,
 	isHttpUrl,
 	parseContext,
@@ -94,6 +95,7 @@ const registerIpc = () => {
 		if (parsed) popupContextMenu(event, parsed, locales.resolve(language, app.getLocale()));
 	});
 	ipcMain.on("setTheme", (event, theme) => setTheme(theme));
+	ipcMain.on("setBadge", (event, count) => app.setBadgeCount(parseBadge(count)));
 	ipcMain.on("download", (event, url) => download(event, url));
 	ipcMain.on("modal", (event, args) => openModal(args));
 	ipcMain.on("closeModal", () => windows.closeModal());

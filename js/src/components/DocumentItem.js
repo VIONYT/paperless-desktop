@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router";
+import Excerpt from "./Excerpt";
 import TagDot from "./TagDot";
 import { thumbnailUrl } from "../api";
 import { formatDate } from "../dates";
@@ -34,47 +35,94 @@ class DocumentItem extends React.Component {
 		this.props.onContextMenu(doc);
 	}
 
+	// RENDER TITLE: with a mark for a new document and the colors of the tags
+	renderTitle() {
+		const { document: doc, tags } = this.props;
+
+		return (
+			<>
+				{doc.fresh ? (
+					<span
+						title={t("documents.new")}
+						className="icon icon-plus-circled text-positive"
+					/>
+				) : null}
+				{doc.fresh ? " " : null}
+				{shorten(doc.title)}
+				&nbsp;
+				{doc.tags
+					.filter((id) => tags[id])
+					.map((id) => (
+						<TagDot tag={tags[id]} key={"tag_" + id} />
+					))}
+			</>
+		);
+	}
+
+	// RENDER PICTURE
+	renderPicture(excerpt) {
+		const doc = this.props.document;
+
+		return (
+			<>
+				<div
+					className="document-item-thumbnail"
+					style={{ backgroundImage: `url("${thumbnailUrl(doc.id, doc.modified)}")` }}
+				/>
+				<div className="document-item-title">{this.renderTitle()}</div>
+				<small>{formatDate(doc.created)}</small>
+				{excerpt}
+			</>
+		);
+	}
+
+	// RENDER ROW: the names in `row` are looked up by the list
+	renderRow(excerpt) {
+		const { document: doc, row } = this.props;
+
+		return (
+			<>
+				<span className="document-row-title">
+					{this.renderTitle()}
+					{excerpt}
+				</span>
+				<span>{row.correspondent}</span>
+				<span>{row.type}</span>
+				<span>{formatDate(doc.created, "medium")}</span>
+				<span className="document-amount">{row.amount}</span>
+			</>
+		);
+	}
+
 	// RENDER
 	render() {
-		const doc = this.props.document;
-		const tags = this.props.tags;
+		const { document: doc, row, selected, searching } = this.props;
+		const { __search_hit__: hit } = doc;
+		const found = hit && (hit.highlights || hit.note_highlights);
+		const excerpt = found ? <Excerpt html={found} /> : null;
 
 		return (
 			<Link
-				className={"document-item" + (this.props.selected ? " selected" : "")}
+				className={
+					"document-item" +
+					(row ? " document-row" : "") +
+					(selected ? " selected" : "") +
+					(searching ? " searching" : "")
+				}
 				to={"/document/" + doc.id}
-				aria-selected={this.props.selected}
+				data-id={doc.id}
+				aria-selected={selected}
 				onClick={(e) => this.handleClick(e, doc)}
 				onContextMenu={(e) => this.showContextMenu(e, doc)}
 			>
 				<span
 					className="document-item-check icon icon-check"
 					role="checkbox"
-					aria-checked={this.props.selected}
+					aria-checked={selected}
 					aria-label={t("selection.select")}
 					onClick={(e) => this.handleCheck(e, doc)}
 				/>
-				<div
-					className="document-item-thumbnail"
-					style={{ backgroundImage: `url("${thumbnailUrl(doc.id, doc.modified)}")` }}
-				/>
-				<div className="document-item-title">
-					{doc.fresh ? (
-						<span
-							title={t("documents.new")}
-							className="icon icon-plus-circled text-positive"
-						/>
-					) : null}
-					{doc.fresh ? " " : null}
-					{shorten(doc.title)}
-					&nbsp;
-					{doc.tags
-						.filter((id) => tags[id])
-						.map((id) => (
-							<TagDot tag={tags[id]} key={"tag_" + id} />
-						))}
-				</div>
-				<small>{formatDate(doc.created)}</small>
+				{row ? this.renderRow(excerpt) : this.renderPicture(excerpt)}
 			</Link>
 		);
 	}

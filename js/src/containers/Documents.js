@@ -6,13 +6,13 @@ import TagsStore from "../stores/TagsStore";
 import CorrespondentsStore from "../stores/CorrespondentsStore";
 import ToolbarActions from "../actions/ToolbarActions";
 import Sidebar from "../components/Sidebar";
-import DocumentItem from "../components/DocumentItem";
+import DocumentList from "../components/DocumentList";
+import EmptyList from "../components/EmptyList";
 import bus from "../bus";
 import native from "../native";
-import SelectionBar from "../components/SelectionBar";
+import DocumentSelection from "../components/DocumentSelection";
 import { setContext } from "../context";
 import { nextSelection, commonCorrespondent, commonTags } from "../selection.mjs";
-import { runDocumentCommand } from "../documentCommands";
 import ListFilters from "../components/ListFilters";
 import { request, isAuthError } from "../api";
 import { filterParams } from "../filters.mjs";
@@ -24,6 +24,9 @@ import withRouter from "../withRouter";
 // the documents without duplicates (a document can be in the list twice after an update)
 const unique = (documents) =>
 	documents.filter((doc, index) => documents.findIndex((d) => d.id === doc.id) === index);
+
+// where the list was when it was left, it is there again when the user comes back
+let scrollTop = 0;
 
 class Documents extends React.Component {
 	// CONSTRUCTOR
@@ -42,22 +45,16 @@ class Documents extends React.Component {
 			tags: TagsStore.getState().tags,
 			correspondents: CorrespondentsStore.getState().correspondents,
 			selection: [],
-			anchor: null
+			anchor: null,
+			compact: localStorage.getItem("documents.view") === "compact"
 		};
+		this.pane = React.createRef();
 		this.onChange = this.onChange.bind(this);
 		this.onTagsChange = (state) => this.setState({ tags: state.tags });
 		this.onCorrespondentsChange = (state) =>
 			this.setState({ correspondents: state.correspondents });
 		this.onKeyDown = (event) => {
 			if (event.key === "Escape") this.clearSelection();
-			// Quick Look: space shows the first selected document, but not on something that uses space itself
-			const typing =
-				/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(event.target.tagName) ||
-				event.target.hasAttribute("role");
-			if (event.key === " " && !typing && this.state.selection.length > 0) {
-				event.preventDefault();
-				native.documentFile(this.state.selection[0], "quicklook");
-			}
 		};
 		this.updateInterval = null;
 		this.unsubscribe = [];
@@ -75,6 +72,7 @@ class Documents extends React.Component {
 			bus.on("loadAllDocuments", () => DocumentsActions.getDocuments()),
 			bus.on("searchDocuments", (data) => this.search(data.query)),
 			bus.on("command:selectAllDocuments", () => this.selectAll()),
+			bus.on("documents.refresh", () => this.refresh()),
 			onRetry(() => DocumentsActions.getDocuments(this.state.filters))
 		];
 
@@ -83,7 +81,8 @@ class Documents extends React.Component {
 		DocumentsStore.listen(this.onChange);
 		TagsStore.listen(this.onTagsChange);
 		CorrespondentsStore.listen(this.onCorrespondentsChange);
-		DocumentsActions.getDocuments(this.state.filters);
+		this.refresh();
+		this.pane.current.scrollTop = scrollTop;
 		this.restoreSelectedFilters();
 
 		const seconds = parseInt(localStorage.getItem("settings.documentsUpdateInterval") || 3, 10);
@@ -95,6 +94,7 @@ class Documents extends React.Component {
 
 	// COMPONENT WILL UNMOUNT
 	componentWillUnmount() {
+		({ scrollTop } = this.pane.current);
 		setContext({ list: false });
 		window.removeEventListener("keydown", this.onKeyDown);
 		ToolbarActions.clearItems();
@@ -105,14 +105,27 @@ class Documents extends React.Component {
 		CorrespondentsStore.unlisten(this.onCorrespondentsChange);
 	}
 
+	// REFRESH: loads what the list shows again, so it keeps its length and the user the place in it
+	refresh() {
+		DocumentsActions.refreshDocuments(this.state.filters, Math.max(this.state.page, 1));
+	}
+
+	// SET COMPACT: lines instead of pictures, the choice is kept
+	setCompact(compact) {
+		localStorage.setItem("documents.view", compact ? "compact" : "pictures");
+		this.setState({ compact });
+	}
+
 	// ON CHANGE
 	onChange(state) {
 		// documents that are gone (e.g. deleted) are not selected anymore
 		const ids = state.documents.map((doc) => doc.id);
-		this.setState({
+		this.setState((current) => ({
 			...state,
-			selection: this.state.selection.filter((id) => ids.includes(id))
-		});
+			// while the list is loading the store still has the filters of the list before
+			filters: state.isLoading ? current.filters : state.filters,
+			selection: current.selection.filter((id) => ids.includes(id))
+		}));
 	}
 
 	// SELECT: a click on a document (with shift: everything up to it)
@@ -170,6 +183,7 @@ class Documents extends React.Component {
 
 	// SEARCH
 	search(query) {
+		this.pane.current.scrollTop = 0;
 		this.clearSelection();
 		DocumentsActions.searchDocuments(query);
 
@@ -179,6 +193,7 @@ class Documents extends React.Component {
 
 	// APPLY FILTERS: changes some filters and loads the list again
 	applyFilters(changes) {
+		this.pane.current.scrollTop = 0;
 		this.clearSelection();
 		const filters = { ...this.state.filters, ...changes };
 
@@ -213,6 +228,7 @@ class Documents extends React.Component {
 		const fresh = documents.filter((doc) => new Date(doc.modified) > since);
 		if (fresh.length === 0) return;
 
+		bus.trigger("inbox.refresh");
 		localStorage.setItem("documents.maxModified", new Date().getTime());
 		this.setState({
 			documents: fresh.map((doc) => ({ ...doc, fresh: true })).concat(this.state.documents)
@@ -221,56 +237,48 @@ class Documents extends React.Component {
 
 	// RENDER
 	render() {
-		const { documents, isLoading, next, selection } = this.state;
+		const { documents, filters, correspondents, isLoading, next, selection } = this.state;
 		const tags = tagsById(this.state.tags);
 		if (!documents) return null;
 
 		return (
 			<div className="pane-group">
 				<Sidebar
+					inbox={filters.inbox}
+					setInboxFilter={(inbox) => this.applyFilters({ inbox: inbox || null })}
 					setTagFilter={(tag) => this.applyFilters({ tag })}
 					setCorrespondentFilter={(correspondent) => this.applyFilters({ correspondent })}
 				/>
-				<div className="pane">
+				<div className="pane" ref={this.pane}>
 					<ListFilters
-						filters={{ ordering: "-created", ...this.state.filters }}
+						filters={filters}
+						compact={this.state.compact}
+						onCompact={this.setCompact.bind(this)}
 						onChange={this.applyFilters.bind(this)}
 					/>
 					{selection.length > 0 ? (
-						<SelectionBar
-							count={selection.length}
+						<DocumentSelection
+							documents={unique(documents).filter(({ id }) => selection.includes(id))}
 							total={unique(documents).length}
+							router={this.props.router}
 							onSelectAll={this.selectAll.bind(this)}
 							onClear={this.clearSelection.bind(this)}
 							onMenu={(kind) => this.showMenu(selection, kind)}
-							onMerge={() =>
-								DocumentsActions.bulkEdit(selection, "merge", {
-									metadata_document_id: selection[0],
-									delete_originals: false
-								})
-							}
-							onRotate={() =>
-								DocumentsActions.bulkEdit(selection, "rotate", { degrees: 90 })
-							}
-							onDelete={() =>
-								runDocumentCommand(
-									{ action: "delete", documentIds: selection },
-									this.props.router
-								)
-							}
 						/>
 					) : null}
-					{unique(documents).map((doc) => (
-						<DocumentItem
-							document={doc}
-							tags={tags}
-							selected={selection.includes(doc.id)}
-							selecting={selection.length > 0}
-							onSelect={this.selectDocument.bind(this)}
-							onContextMenu={this.showContextMenu.bind(this)}
-							key={"document_list_" + doc.id}
-						/>
-					))}
+					<DocumentList
+						documents={unique(documents)}
+						tags={tags}
+						correspondents={(correspondents && correspondents.results) || []}
+						selection={selection}
+						searching={!!filters.query}
+						compact={this.state.compact}
+						onSelect={this.selectDocument.bind(this)}
+						onContextMenu={this.showContextMenu.bind(this)}
+					/>
+					{documents.length === 0 && !isLoading && !this.state.failed ? (
+						<EmptyList filters={filters} onChange={this.applyFilters.bind(this)} />
+					) : null}
 
 					{isLoading === false && next ? (
 						<LoadMore onVisible={this.loadMoreDocuments.bind(this)}>

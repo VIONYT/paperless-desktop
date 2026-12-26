@@ -1,16 +1,13 @@
 import { Actions, createActions } from "../flux.mjs";
 import { request } from "../api";
+import { applyFieldChanges } from "../customFields.mjs";
+import { clearSaved, getDraft } from "../drafts";
 
-// the fields of a document the user can edit in the app
-const EDITABLE_FIELDS = [
-	"title",
-	"content",
-	"correspondent",
-	"document_type",
-	"storage_path",
-	"tags",
-	"created"
-];
+// the custom fields on the server with the changes of the user (see applyFieldChanges)
+const mergedFields = async (id, fieldChanges) => {
+	const current = await request({ method: "get", url: "/api/documents/" + id + "/" });
+	return applyFieldChanges(current.data.custom_fields, fieldChanges);
+};
 
 // DOCUMENT ACTIONS
 class DocumentActions extends Actions {
@@ -31,17 +28,27 @@ class DocumentActions extends Actions {
 			.catch(this.actions.getDocumentFail);
 	}
 
-	// UPDATE DOCUMENT
-	updateDocument(doc) {
-		// only send what can be changed, the rest of the document is read-only
-		const data = {};
-		EDITABLE_FIELDS.forEach((field) => {
-			if (field in doc) data[field] = doc[field];
-		});
+	// UPDATE DOCUMENT: sends what the user changed (see drafts.js), `more` is changed in addition. Everything
+	// else is not sent, so changes of others are not overwritten. Resolves to true if it worked.
+	async updateDocument(id, more = {}) {
+		const draft = getDraft(id);
+		// `fieldChanges` are the changes of the custom fields
+		const { fieldChanges, ...data } = { ...draft, ...more };
 
-		request({ method: "patch", url: "/api/documents/" + doc.id + "/", data: data })
-			.then(this.actions.updateDocumentSuccess)
-			.catch(this.actions.updateDocumentFail);
+		try {
+			if (fieldChanges) data.custom_fields = await mergedFields(id, fieldChanges);
+			const result = await request({
+				method: "patch",
+				url: "/api/documents/" + id + "/",
+				data: data
+			});
+			clearSaved(id, draft);
+			this.actions.updateDocumentSuccess(result);
+			return true;
+		} catch (err) {
+			this.actions.updateDocumentFail(err);
+			return false;
+		}
 	}
 }
 

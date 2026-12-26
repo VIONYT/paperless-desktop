@@ -46,8 +46,22 @@ const copyAssets = () => {
 	);
 };
 
+// The styles of the viewer of pdf.js have rules for common names (".sidebar"), so they are limited to the
+// pages of a PDF. The variables of ":root" are set there as well.
+const writeViewerStyles = () => {
+	const css = fs.readFileSync(
+		path.join(__dirname, "node_modules", "pdfjs-dist/web/pdf_viewer.css"),
+		"utf8"
+	);
+	fs.writeFileSync(
+		path.join(__dirname, "js", "build", "pdf_viewer.css"),
+		"@scope (.pdf-pages) {\n" + css.replaceAll(":root", ":scope") + "\n}\n"
+	);
+};
+
 const main = async () => {
 	copyAssets();
+	writeViewerStyles();
 
 	if (process.argv.includes("--watch")) {
 		await Promise.all(

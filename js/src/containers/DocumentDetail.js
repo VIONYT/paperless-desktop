@@ -1,16 +1,19 @@
 import React from "react";
 import DocumentActions from "../actions/DocumentActions";
-import DocumentsActions from "../actions/DocumentsActions";
 import DocumentStore from "../stores/DocumentStore";
 import ToolbarActions from "../actions/ToolbarActions";
 import DocumentDetailForm from "../components/DocumentDetailForm";
 import DocumentRender from "../components/DocumentRender";
+import PdfEditor from "../components/PdfEditor";
 import bus from "../bus";
 import { setContext } from "../context";
 import native from "../native";
 import { downloadUrl } from "../api";
-import { confirmDelete } from "../dialogs";
-import { onRetry } from "../errors";
+import { deleteDocuments } from "../documentCommands";
+import { addToDraft, clearDraft, getDraft, hasDraft } from "../drafts";
+import { handleLoadError, onRetry } from "../errors";
+import { nextInInbox } from "../inbox";
+import { notify } from "../utils";
 import { t } from "../i18n";
 import withRouter from "../withRouter";
 
@@ -18,7 +21,9 @@ class DocumentDetail extends React.Component {
 	// CONSTRUCTOR
 	constructor(props) {
 		super(props);
-		this.state = { version: null };
+		// `renders` counts how often the pages were shown again, because the server made a new version
+		this.state = { version: null, editing: false, renders: 0 };
+		this.onNewest = () => this.setState((state) => ({ renders: state.renders + 1 }));
 		this.onChange = this.onChange.bind(this);
 		this.unsubscribe = [];
 	}
@@ -36,6 +41,7 @@ class DocumentDetail extends React.Component {
 
 	// COMPONENT WILL UNMOUNT
 	componentWillUnmount() {
+		this.unmounted = true;
 		setContext({ document: false });
 		this.unsubscribe.forEach((unsubscribe) => unsubscribe());
 		ToolbarActions.clearItems();
@@ -45,14 +51,49 @@ class DocumentDetail extends React.Component {
 	// COMPONENT DID UPDATE: another document was opened in this view
 	componentDidUpdate(prevProps) {
 		if (prevProps.params.id !== this.props.params.id) {
-			this.setState({ doc: null, version: null });
+			this.setState({ doc: null, version: null, editing: false });
 			DocumentActions.getDocument(this.props.params.id);
 		}
 	}
 
-	// SAVE
-	save() {
-		DocumentActions.updateDocument(this.state.doc);
+	// ID
+	id() {
+		return Number(this.props.params.id);
+	}
+
+	// SAVE: resolves to true if it worked
+	save(more) {
+		return DocumentActions.updateDocument(this.id(), more);
+	}
+
+	// GO TO: another page in the same tab. A tab with something that is not saved stays open.
+	goTo(route) {
+		if (!hasDraft(this.id()))
+			bus.trigger("tabs.move", { from: "/document/" + this.id(), to: route });
+		this.props.router.push(route);
+	}
+
+	// FILE: saves the document without the inbox tags, `andNext` goes on with the next one in the inbox
+	async file(inboxTags, andNext) {
+		const id = this.id();
+		const { tags } = { ...this.state.doc, ...getDraft(id) };
+		const saved = await this.save({ tags: tags.filter((tag) => !inboxTags.includes(tag)) });
+		if (!saved || !andNext) return;
+
+		try {
+			const next = await nextInInbox(id, inboxTags);
+			// the user went somewhere else in the meantime
+			if (this.unmounted || this.id() !== id) return;
+
+			if (next !== null) {
+				this.goTo("/document/" + next);
+				return;
+			}
+			bus.trigger("toast", { message: t("inbox.empty") });
+			this.goTo("/documents");
+		} catch (err) {
+			handleLoadError(err, "documents.loadOneFailed");
+		}
 	}
 
 	// DOWNLOAD
@@ -69,14 +110,13 @@ class DocumentDetail extends React.Component {
 		});
 	}
 
-	// DELETE DOCUMENT: after the confirmation the tab is closed, the list removes the document
-	deleteDocument() {
-		confirmDelete("document.deleteConfirmTitle").then((confirmed) => {
-			if (!confirmed) return;
+	// DELETE DOCUMENT: the tab is closed, the list removes the document
+	async deleteDocument() {
+		const id = this.id();
+		if (!(await deleteDocuments([id]))) return;
 
-			DocumentsActions.deleteDocuments([this.props.params.id]);
-			bus.trigger("tabs.closeCurrent");
-		});
+		clearDraft(id);
+		bus.trigger("tabs.close", "/document/" + id);
 	}
 
 	// SUBSCRIBE TO MENU: the commands of the page are in the toolbar and in the menu bar
@@ -147,41 +187,66 @@ class DocumentDetail extends React.Component {
 		);
 	}
 
-	// ON CHANGE: the document was loaded, it gets its own tab
+	// ON CHANGE: the document was loaded or saved, it has its own tab
 	onChange(state) {
-		if (!state.doc) return;
+		// a late answer for another tab
+		if (!state.doc || state.doc.id !== this.id()) return;
 
 		bus.trigger("tabs.push", {
 			title: state.doc.title,
-			route: "/document/" + this.props.params.id
+			route: "/document/" + this.id()
 		});
 		this.setState(state);
 	}
 
-	// CHANGE DOC: the form changed the document
-	changeDoc(doc) {
-		this.setState({ doc: doc });
+	// CHANGE DOC: the form changed some values of the document
+	changeDoc(changes) {
+		addToDraft(this.id(), changes);
+		this.forceUpdate();
+	}
+
+	// PAGES SAVED: the server still has to work on it (text recognition), so it shows up a moment later
+	onPagesSaved({ version, removed }) {
+		this.setState({ editing: false });
+		if (version) bus.trigger("versions.added");
+		if (removed) bus.trigger("tabs.close", "/document/" + this.id());
+		notify(t("pages.saved"), t(version ? "pages.savedVersion" : "pages.savedDocuments"));
 	}
 
 	// RENDER
 	render() {
 		if (!this.state.doc) return null;
 
+		// the document of the server with what is not saved yet
+		const doc = { ...this.state.doc, ...getDraft(this.state.doc.id) };
+
 		return (
 			<div className="pane-group">
 				<div className="pane-two-third">
-					<DocumentRender
-						key={this.state.version || "latest"}
-						doc={this.state.doc}
-						version={this.state.version}
-					/>
+					{this.state.editing ? (
+						<PdfEditor
+							doc={doc}
+							onClose={() => this.setState({ editing: false })}
+							onSaved={this.onPagesSaved.bind(this)}
+						/>
+					) : (
+						<DocumentRender
+							key={this.state.version || "latest" + this.state.renders}
+							doc={doc}
+							version={this.state.version}
+						/>
+					)}
 				</div>
 				<div className="pane pane-one-third">
 					<DocumentDetailForm
-						doc={this.state.doc}
+						doc={doc}
 						changeDoc={this.changeDoc.bind(this)}
+						onFile={this.file.bind(this)}
+						onGo={(id) => this.goTo("/document/" + id)}
 						version={this.state.version}
 						onVersion={(version) => this.setState({ version })}
+						onNewest={this.onNewest}
+						onEditPages={() => this.setState({ editing: true })}
 					/>
 				</div>
 			</div>

@@ -1,4 +1,5 @@
 import axios from "axios";
+import { isAtLeast } from "./http.mjs";
 
 export { isAuthError } from "./http.mjs";
 
@@ -23,9 +24,18 @@ export const normalizeHost = (value) => {
 	);
 };
 
+// the server tells its version with every answer
+let serverVersion = null;
+
+// SERVER HAS: is the server at least this version? For filters that older servers ignore without a word.
+export const serverHas = (version) => isAtLeast(serverVersion, version);
+
 // A request that reads is tried again (twice) if the network or the server fails for a moment
 axios.interceptors.response.use(
-	(response) => response,
+	(response) => {
+		serverVersion = response.headers["x-version"] || serverVersion;
+		return response;
+	},
 	async (err) => {
 		const config = err.config;
 		const transient = !err.response || [502, 503, 504].includes(err.response.status);

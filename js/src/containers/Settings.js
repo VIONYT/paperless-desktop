@@ -165,6 +165,18 @@ class Settings extends React.Component {
 						</div>
 					</form>
 
+					<h3>{t("tour.title")}</h3>
+					<hr />
+					<button
+						className="btn btn-large btn-default"
+						onClick={() => {
+							bus.trigger("tour.start");
+							window.location.hash = "#/documents";
+						}}
+					>
+						{t("tour.again")}
+					</button>
+
 					<h3>{t("settings.watchFolder")}</h3>
 					<hr />
 					<p>{this.state.watchFolder || t("settings.watchFolderNone")}</p>

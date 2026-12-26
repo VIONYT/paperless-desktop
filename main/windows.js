@@ -1,9 +1,10 @@
 /* The windows of the app. */
-const { app, BrowserWindow } = require("electron");
+const { app, BrowserWindow, dialog } = require("electron");
 const fs = require("fs");
 const path = require("path");
 const { pathToFileURL } = require("url");
 const Store = require("../store");
+const { translate } = require("./menu");
 
 // Debug builds open the DevTools. They are enabled by the environment variable PAPERLESS_DEBUG=1,
 // the command line flag --debug or a "debug.flag" file in the app (see `npm run package:debug`).
@@ -59,6 +60,20 @@ const store = () =>
 		defaults: { windowBounds: { width: 500, height: 520 } }
 	});
 
+// the app has something that is not saved and would be closed (or loaded again): the user decides
+const askBeforeUnload = (event) => {
+	const answer = dialog.showMessageBoxSync(mainWindow, {
+		type: "question",
+		message: translate("document.discardTitle"),
+		buttons: [translate("document.discard"), translate("common.cancel")],
+		// Cancel is the default and the way out (Escape)
+		defaultId: 1,
+		cancelId: 1
+	});
+	// here this means: do not listen to the page, close it
+	if (answer === 0) event.preventDefault();
+};
+
 const createMainWindow = () => {
 	const preferences = store();
 	const { width, height } = preferences.get("windowBounds");
@@ -76,6 +91,7 @@ const createMainWindow = () => {
 		webPreferences: webPreferences()
 	});
 
+	mainWindow.webContents.on("will-prevent-unload", askBeforeUnload);
 	mainWindow.loadURL(APP_URL);
 	if (DEBUG) mainWindow.webContents.openDevTools();
 

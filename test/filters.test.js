@@ -32,6 +32,12 @@ test("filterParams builds the parameters of the API", async () => {
 		tags__id__all: 3
 	});
 	assert.strictEqual(filterParams({ query: "tax", ordering: "title" }).ordering, "title");
+	assert.strictEqual(filterParams({ inbox: true }).is_in_inbox, true);
+	assert.strictEqual(
+		filterParams({ customField: { field: 5, op: "gte", value: "10" } }).custom_field_query,
+		'[5,"gte","10"]'
+	);
+	assert.ok(hasExtraFilter({ customField: { field: 5, op: "exists" } }));
 	assert.ok(hasExtraFilter({ from: "2024-01-01" }));
 	assert.ok(!hasExtraFilter({ tag: 1 }));
 });

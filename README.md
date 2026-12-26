@@ -49,21 +49,21 @@ You need a running [paperless-ngx](https://github.com/paperless-ngx/paperless-ng
 
 1. Download the disk image (`.dmg`) from the [latest release](https://github.com/VIONYT/paperless-desktop/releases/latest):
    `arm64` for Apple Silicon, `x64` for Intel, or `universal` for both. A `checksums.txt` is next to them.
-2. Open it and drag `Paperless` onto the Applications folder.
+2. Open it and drag `Paperless` onto the Applications folder, the window shows how.
 3. Open it and sign in with your server address, user name and password, or with **Single Sign-On**
    (OpenID Connect / OAuth) if your server has a login provider.
 
 The app exchanges your password for an API token (`POST /api/token/`) and keeps only the token. For a server that is not
 on your own computer use `https://`; the app asks before it sends a password unencrypted.
 
-> **The app is not signed yet.** macOS refuses to open an unsigned app. Allow it once in the Terminal:
+> **macOS blocks the first start**, because the app is not checked by Apple (that needs a paid developer account):
 >
-> ```bash
-> xattr -cr /Applications/Paperless.app
-> ```
+> 1. Open Paperless, click **Done** in the message.
+> 2. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+> 3. Confirm with your password or Touch ID. From then on it starts normally.
 >
-> Versions before 0.2.4 also need `codesign --force --deep --sign - /Applications/Paperless.app`, otherwise macOS ends
-> the app at the start ("Code Signature Invalid").
+> The disk image has a help with these steps in English, German, French and Spanish. If you like the Terminal better,
+> this does the same: `xattr -cr /Applications/Paperless.app`
 >
 > The app checks at the start whether a newer release exists and offers its download page (also in the app menu).
 > Installing updates by itself needs a signed app, see [Releases](#releases).
@@ -73,15 +73,25 @@ on your own computer use `https://`; the app asks before it sends a password une
 ### Documents
 
 - **Document list** with thumbnails, tag dots, the creation date and endless scrolling.
-- **Search** in the full text of all documents (`⌘F`); filter by correspondent or tag in the sidebar, and by document
+- **Search** in the full text of all documents (`⌘F`), with completion while typing and the found words in the results; filter by correspondent or tag in the sidebar, and by document
   type, storage path and creation date above the list.
-- **Sorting** by creation date, date added or title, and **saved views** that keep filters and sorting under a name.
+- **Sorting** by creation date, date added or title, and **saved views** that keep filters and sorting under
+  a name. They are on the server, the same as in the web interface.
 - **New documents appear by themselves**: the list checks the server in the interval you set in the settings.
-- **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/)) or image next to a form for
+- **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/), with zoom, search and text to
+  copy) or image next to a form for
   title, correspondent, document type, storage path, content, tags and date.
 - **Versions** of a document: show an older one, upload a new one, name and delete versions.
+- **Custom fields** of every type in the form, and a filter for them above the list (e.g. due in the next 30 days).
+- **Suggestions** of the server for correspondent, tags, type, storage path and date, taken over with a click.
+- **Archive number** (ASN) with a button for the next free one, to find the paper original (search for `asn:123`).
+- **Edit the pages** of a PDF: delete, move, rotate, or split it into several documents.
+- **Duplicates** as a filter and at the document, and the **history** of who changed what.
+- **Send by e-mail**, and download several documents as **ZIP**.
 - **Notes**, **similar documents** and **share links** (with an end, to copy and delete) in the document view.
 - **Quick Look** with the space bar, **share** with the macOS share menu, and **open in the default app** to print.
+- **Pictures or a compact list** with correspondent, type, date and amount.
+- **Unsaved changes** stay in their tab, and **deleting** can be undone.
 - **Multiple selection** (`⌘`-click, `⇧`-click, `⇧⌘A`) with bulk actions: correspondent, tags, merge, rotate and delete.
 - **Context menu** on a document or on the selection.
 
@@ -95,7 +105,9 @@ on your own computer use `https://`; the app asks before it sends a password une
 
 ### Organize
 
-- **Tags and correspondents** with in-place editing, matching algorithms, colors, and adding or deleting several at once.
+- **Inbox** in the sidebar with the number of documents that still have to be filed, also shown at the icon in the dock.
+  "Done" saves a document and takes it out, "Done & Next" goes on with the next one. (Mark a tag as inbox tag in the web interface of paperless-ngx.)
+- **Tags and correspondents** with in-place editing, tags as a tree, matching algorithms, colors, and adding or deleting several at once.
 - **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, the trash (restore or delete
   for good) and the task list of the server. Users and groups need the matching rights on the server.
 - **Reminders** with a notification on the day. They are stored on the server in a date field "Reminder" of the document,
@@ -105,6 +117,7 @@ on your own computer use `https://`; the app asks before it sends a password une
 ### Made for the Mac
 
 - **Menu bar icon**: show the app, upload or search from anywhere; drop files on the icon to upload them.
+- **Introduction** at the first start, it can be started again in the settings.
 - **Several servers**: every server you signed in to is saved and can be switched on the login page and in the settings.
 - **Offline**: the last list of documents and the thumbnails are still shown when the server cannot be reached.
 - **Native menu bar** with all commands and shortcuts. Items that make no sense are disabled.
@@ -136,13 +149,15 @@ on your own computer use `https://`; the app asks before it sends a password une
 | `⌘6`          | Management                                 |
 | `⌘,`          | Settings                                   |
 | `⌘O`          | Upload documents                           |
-| `⌘F`          | Search                                     |
+| `⌘F`          | Search, in an open PDF in its text         |
 | `Space`       | Quick Look of the selected document        |
 | `⌘S`          | Save the document                          |
 | `⇧⌘S`         | Download the file                          |
 | `⇧⌘R`         | Add a reminder                             |
 | `⌘⌫`          | Delete the document                        |
 | `⇧⌘A`         | Select all documents                       |
+| `⌥⌘←` / `⌥⌘→` | Previous or next document of the list      |
+| Arrows, Enter | Move through the list, open a document     |
 | `⌘W`          | Close the tab                              |
 | `Escape`      | Clear the selection                        |
 

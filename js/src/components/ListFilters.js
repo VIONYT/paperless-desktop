@@ -1,144 +1,28 @@
-import React from "react";
+import React, { useState } from "react";
+import FieldFilter from "./FieldFilter";
+import FilterChips from "./FilterChips";
 import ResourceSelect from "./ResourceSelect";
-import { ORDERINGS, hasExtraFilter } from "../filters.mjs";
-import { getHost } from "../api";
+import SavedViews from "./SavedViews";
+import { NO_EXTRA_FILTERS, NO_FILTERS, ORDERINGS, hasExtraFilter } from "../filters.mjs";
+import { serverHas } from "../api";
 import { t } from "../i18n";
 
-// The bar above the list of documents: sorting, document type and the period of the creation date.
-// props: { filters, onChange(changes) }
-const KEYS = ["correspondent", "tag", "documentType", "storagePath", "from", "to", "ordering"];
-
-// the saved views (per server): [{ name, filters }]
-const viewsKey = () => "documents.views." + getHost();
-
-const readViews = () => {
-	try {
-		return JSON.parse(localStorage.getItem(viewsKey())) || [];
-	} catch {
-		return [];
-	}
-};
-
-class SaveView extends React.Component {
-	constructor(props) {
-		super(props);
-		this.state = { views: readViews(), naming: false, name: "" };
-	}
-
-	// a view replaces all filters, also the ones it does not have
-	apply(name) {
-		const view = this.state.views.find((v) => v.name === name);
-		if (!view) return;
-
-		const cleared = Object.fromEntries(KEYS.map((key) => [key, null]));
-		this.props.onChange({ query: null, ...cleared, ...view.filters });
-	}
-
-	save(event) {
-		event.preventDefault();
-		const name = this.state.name.trim();
-		if (!name) return;
-
-		const filters = Object.fromEntries(
-			KEYS.filter((k) => this.props.filters[k]).map((k) => [k, this.props.filters[k]])
-		);
-		const views = this.state.views.filter((v) => v.name !== name).concat({ name, filters });
-		localStorage.setItem(viewsKey(), JSON.stringify(views));
-		this.setState({ views, naming: false, name: "" });
-	}
-
-	remove(name) {
-		const views = this.state.views.filter((v) => v.name !== name);
-		localStorage.setItem(viewsKey(), JSON.stringify(views));
-		this.setState({ views });
-	}
-
-	render() {
-		const { views, naming, name } = this.state;
-
-		return (
-			<>
-				{views.length > 0 ? (
-					<select
-						className="form-control"
-						aria-label={t("documents.views")}
-						value=""
-						onChange={(e) => this.apply(e.target.value)}
-					>
-						<option value="">{t("documents.views")}</option>
-						{views.map((view) => (
-							<option key={view.name} value={view.name}>
-								{view.name}
-							</option>
-						))}
-					</select>
-				) : null}
-				{naming ? (
-					<form onSubmit={this.save.bind(this)}>
-						<input
-							autoFocus
-							className="form-control"
-							placeholder={t("documents.viewName")}
-							value={name}
-							onChange={(e) => this.setState({ name: e.target.value })}
-							onKeyDown={(e) =>
-								e.key === "Escape" && this.setState({ naming: false })
-							}
-						/>
-					</form>
-				) : (
-					<button
-						className="btn btn-default"
-						onClick={() => this.setState({ naming: true })}
-					>
-						{t("documents.saveView")}
-					</button>
-				)}
-				{views.length > 0 && !naming ? (
-					<select
-						className="form-control"
-						aria-label={t("documents.deleteView")}
-						value=""
-						onChange={(e) => e.target.value && this.remove(e.target.value)}
-					>
-						<option value="">{t("documents.deleteView")}</option>
-						{views.map((view) => (
-							<option key={view.name} value={view.name}>
-								{view.name}
-							</option>
-						))}
-					</select>
-				) : null}
-			</>
-		);
-	}
-}
-
-const ListFilters = ({ filters, onChange }) => {
+// what the list can be filtered by, shown with the button "Filter"
+const FilterPanel = ({ filters, onChange }) => {
 	const date = (name) => (
-		<input
-			type="date"
-			className="form-control"
-			aria-label={t("documents.filter." + name)}
-			value={filters[name] || ""}
-			onChange={(e) => onChange({ [name]: e.target.value || null })}
-		/>
+		<label className="filter-check">
+			{t("documents.filter." + name)}{" "}
+			<input
+				type="date"
+				className="form-control"
+				value={filters[name] || ""}
+				onChange={(e) => onChange({ [name]: e.target.value || null })}
+			/>
+		</label>
 	);
 
 	return (
-		<div className="list-filters">
-			<select
-				className="form-control"
-				aria-label={t("documents.sort")}
-				value={filters.ordering}
-				onChange={(e) => onChange({ ordering: e.target.value })}
-			>
-				{ORDERINGS.map((ordering) => (
-					<option key={ordering} value={ordering}>
-						{t("documents.sort." + ordering)}
-					</option>
-				))}
-			</select>
+		<div className="list-filters filter-panel">
 			<ResourceSelect
 				url="/api/document_types/"
 				className="form-control"
@@ -155,18 +39,85 @@ const ListFilters = ({ filters, onChange }) => {
 			/>
 			{date("from")}
 			{date("to")}
-			<SaveView filters={filters} onChange={onChange} />
-			{hasExtraFilter(filters) ? (
-				<button
-					className="btn btn-default"
-					onClick={() =>
-						onChange({ documentType: null, storagePath: null, from: null, to: null })
-					}
-				>
-					{t("documents.filter.reset")}
-				</button>
+			<FieldFilter
+				value={filters.customField}
+				onChange={(customField) => onChange({ customField })}
+			/>
+			{serverHas("3.2") ? (
+				<label className="filter-check">
+					<input
+						type="checkbox"
+						checked={!!filters.duplicates}
+						onChange={(e) => onChange({ duplicates: e.target.checked || null })}
+					/>{" "}
+					{t("documents.filter.duplicates")}
+				</label>
 			) : null}
 		</div>
+	);
+};
+
+// The bar above the list of documents: sorting, the filters that are active, the saved views and how the list
+// looks. props: { filters, onChange(changes), compact, onCompact(compact) }
+const ListFilters = ({ filters, onChange, compact, onCompact }) => {
+	const [open, setOpen] = useState(false);
+	const look = (icon, key, isCompact) => (
+		<button
+			type="button"
+			className={"btn btn-default" + (compact === isCompact ? " active" : "")}
+			title={t(key)}
+			aria-label={t(key)}
+			aria-pressed={compact === isCompact}
+			onClick={() => onCompact(isCompact)}
+		>
+			<span className={"icon icon-" + icon} />
+		</button>
+	);
+
+	return (
+		<>
+			<div className="list-filters">
+				<select
+					className="form-control"
+					aria-label={t("documents.sort")}
+					value={filters.ordering || (filters.query ? "" : "-created")}
+					onChange={(e) => onChange({ ordering: e.target.value || null })}
+				>
+					{filters.query ? (
+						<option value="">{t("documents.sort.relevance")}</option>
+					) : null}
+					{ORDERINGS.map((ordering) => (
+						<option key={ordering} value={ordering}>
+							{t("documents.sort." + ordering)}
+						</option>
+					))}
+				</select>
+				<button
+					type="button"
+					className={"btn btn-default" + (open ? " active" : "")}
+					aria-expanded={open}
+					onClick={() => setOpen(!open)}
+				>
+					{t("documents.filter")}
+				</button>
+				<FilterChips filters={filters} onChange={onChange} />
+				{hasExtraFilter(filters) ? (
+					<button className="btn btn-default" onClick={() => onChange(NO_EXTRA_FILTERS)}>
+						{t("documents.filter.reset")}
+					</button>
+				) : null}
+				<span className="selection-spacer" />
+				<SavedViews
+					filters={filters}
+					onApply={(view) => onChange({ ...NO_FILTERS, ...view })}
+				/>
+				<span className="btn-group">
+					{look("layout", "documents.pictures", false)}
+					{look("list", "documents.lines", true)}
+				</span>
+			</div>
+			{open ? <FilterPanel filters={filters} onChange={onChange} /> : null}
+		</>
 	);
 };
 

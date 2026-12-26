@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router";
-import DocumentsStore from "../stores/DocumentsStore";
+import SearchField from "./SearchField";
 import ToolbarStore from "../stores/ToolbarStore";
 import bus from "../bus";
 import { t } from "../i18n";
@@ -20,9 +20,6 @@ const NAVIGATION = [
 	]
 ];
 
-// the search of the list that is shown, "" if there is none
-const activeQuery = () => DocumentsStore.getState().filters.query || "";
-
 const currentRoute = () => location.hash.replace("#", "").split("?")[0];
 
 class Header extends React.Component {
@@ -34,9 +31,7 @@ class Header extends React.Component {
 			route: "/documents",
 			items: ToolbarStore.getState().items
 		};
-		this.searchInput = null;
-		this.query = activeQuery();
-		this.onDocumentsChange = () => this.showQuery();
+		this.searchInput = React.createRef();
 		this.onHashChange = () => this.setState({ route: currentRoute() });
 		this.onToolbarChange = (state) => this.setState({ items: state.items });
 	}
@@ -48,7 +43,6 @@ class Header extends React.Component {
 		);
 		window.addEventListener("hashchange", this.onHashChange);
 		ToolbarStore.listen(this.onToolbarChange);
-		DocumentsStore.listen(this.onDocumentsChange);
 		this.unsubscribeFind = bus.on("command:find", () => this.focusSearch());
 	}
 
@@ -57,34 +51,16 @@ class Header extends React.Component {
 		this.unsubscribe();
 		this.unsubscribeFind();
 		ToolbarStore.unlisten(this.onToolbarChange);
-		DocumentsStore.unlisten(this.onDocumentsChange);
 		window.removeEventListener("hashchange", this.onHashChange);
-	}
-
-	// HANDLE SEARCH INPUT CHANGED: an empty search shows all documents, Enter starts the search
-	handleSearchInputChanged(event) {
-		const query = event.target.value;
-
-		if (query.length === 0) bus.trigger("loadAllDocuments");
-		else if (query.length > 2 && event.keyCode === 13)
-			bus.trigger("searchDocuments", { query: query });
-	}
-
-	// SHOW QUERY: the search field follows the list, e.g. a saved view ends the search. Only when the
-	// search changed, so nothing is overwritten while the user types.
-	showQuery() {
-		const query = activeQuery();
-		if (query === this.query) return;
-
-		this.query = query;
-		if (this.searchInput) this.searchInput.value = query;
 	}
 
 	// FOCUS SEARCH: the menu "Find" shows the documents and puts the cursor in the search field
 	focusSearch() {
+		// an open PDF has its own search
+		if (document.querySelector(".pdf-tools")) return;
 		if (this.state.route !== "/documents") location.hash = "#/documents";
 
-		window.setTimeout(() => this.searchInput && this.searchInput.focus(), 200);
+		window.setTimeout(() => this.searchInput.current && this.searchInput.current.focus(), 200);
 	}
 
 	// RENDER ITEM: an action of the page, only the main action has a text, the others a tooltip
@@ -142,18 +118,7 @@ class Header extends React.Component {
 					</div>
 
 					{this.state.route === "/documents" ? (
-						<div className="search-bar pull-right">
-							<input
-								type="search"
-								defaultValue={activeQuery()}
-								onKeyUp={this.handleSearchInputChanged.bind(this)}
-								className="form-control"
-								placeholder={t("nav.search")}
-								ref={(el) => {
-									this.searchInput = el;
-								}}
-							/>
-						</div>
+						<SearchField inputRef={this.searchInput} />
 					) : null}
 				</div>
 			</header>

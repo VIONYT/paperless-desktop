@@ -11,8 +11,10 @@ let send = () => {};
 //   list: the list of documents is shown }
 let context = { signedIn: false, document: false, tabs: false, list: false };
 
+const translate = (key) => locales.translate(language, key);
+
 const buildMenu = () => {
-	const t = (key) => locales.translate(language, key);
+	const t = translate;
 	const go = (key, route, accelerator) => ({
 		label: t(key),
 		accelerator: accelerator,
@@ -102,7 +104,20 @@ const buildMenu = () => {
 				go("nav.reminders", "/reminders", "CmdOrCtrl+4"),
 				{ type: "separator" },
 				go("nav.logs", "/logs", "CmdOrCtrl+5"),
-				go("nav.manage", "/manage", "CmdOrCtrl+6")
+				go("nav.manage", "/manage", "CmdOrCtrl+6"),
+				{ type: "separator" },
+				command(
+					"menu.previousDocument",
+					"previousDocument",
+					"CmdOrCtrl+Alt+Left",
+					context.document
+				),
+				command(
+					"menu.nextDocument",
+					"nextDocument",
+					"CmdOrCtrl+Alt+Right",
+					context.document
+				)
 			]
 		},
 		{ role: "windowMenu" }
@@ -129,4 +144,4 @@ const setContext = (newContext) => {
 	refresh();
 };
 
-module.exports = { initMenu, setLanguage, setContext };
+module.exports = { initMenu, setLanguage, setContext, translate };

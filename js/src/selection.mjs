@@ -45,3 +45,14 @@ export const commonTags = (docs) =>
 // TAG CHANGE: the tag is removed from all documents if all of them have it, otherwise it is added
 export const tagChange = (docs, tagId) =>
 	commonTags(docs).includes(tagId) ? { remove_tags: [tagId] } : { add_tags: [tagId] };
+
+// NEXT INDEX: the document an arrow key leads to, in a list with `columns` documents in a row. Without a focused
+// one (index -1) it is the first. Null if the key does nothing.
+export const nextIndex = (key, index, count, columns) => {
+	const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }[key];
+	if (!step || count === 0) return null;
+	if (index < 0) return 0;
+
+	const next = index + step;
+	return next >= 0 && next < count ? next : null;
+};

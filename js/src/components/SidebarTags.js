@@ -2,6 +2,7 @@ import React from "react";
 import TagsActions from "../actions/TagsActions";
 import TagsStore from "../stores/TagsStore";
 import SidebarTagItem from "./SidebarTagItem";
+import { tagTree } from "../tagTree.mjs";
 import { onRetry } from "../errors";
 import { t } from "../i18n";
 
@@ -38,10 +39,11 @@ class SidebarTags extends React.Component {
 		return (
 			<nav className="nav-group">
 				<h5 className="nav-group-title">{t("nav.tags")}</h5>
-				{this.state.tags.results.map((tag) => {
+				{tagTree(this.state.tags.results).map(({ tag, depth }) => {
 					return (
 						<SidebarTagItem
 							tag={tag}
+							depth={depth}
 							key={"sidebar_tags_" + tag.id}
 							setTagFilter={this.props.setTagFilter}
 						/>

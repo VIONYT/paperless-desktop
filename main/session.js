@@ -6,6 +6,8 @@ const { isServerUrl } = require("./validate");
 const CORS_HEADERS = {
 	"access-control-allow-origin": ["*"],
 	"access-control-allow-headers": ["content-type, accept, authorization"],
+	// the version of the server
+	"access-control-expose-headers": ["x-version"],
 	"access-control-allow-methods": ["GET, POST, PUT, PATCH, DELETE, OPTIONS"]
 };
 

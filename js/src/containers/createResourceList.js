@@ -4,6 +4,7 @@ import ToolbarActions from "../actions/ToolbarActions";
 import bus from "../bus";
 import native from "../native";
 import { confirmDelete } from "../dialogs";
+import { tagTree } from "../tagTree.mjs";
 import { onRetry } from "../errors";
 import { t } from "../i18n";
 
@@ -107,6 +108,9 @@ const createResourceList = (config) => {
 			const list = this.state[config.itemsKey];
 			if (!list || !list.results) return null;
 
+			// tags can be in a tree (paperless-ngx 2.19 and newer), correspondents have no parent
+			const nested = list.results.some((item) => "parent" in item);
+
 			return (
 				<div className="pane">
 					<table className="table-striped">
@@ -115,15 +119,18 @@ const createResourceList = (config) => {
 								<th />
 								{config.withColor ? <th>{t("common.color")}</th> : null}
 								<th>{t("common.name")}</th>
+								{nested ? <th>{t("tags.parent")}</th> : null}
 								<th>{t("common.match")}</th>
 								<th>{t("matching.label")}</th>
 							</tr>
 						</thead>
 						<tbody>
-							{list.results.map((item) => (
+							{tagTree(list.results).map(({ tag: item, depth }) => (
 								<ResourceListItem
 									key={config.navId + "_" + item.id}
 									item={item}
+									depth={depth}
+									siblings={nested ? list.results : null}
 									withColor={config.withColor}
 									changeSelection={this.changeSelection.bind(this)}
 									update={config.update}

@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.3.0
+
+### New
+
+- Custom fields: add them to a document, change and remove their values (text, date, yes/no, number, money, choice, link to other documents).
+- Filter the list by a custom field, e.g. a date in the next 30 days. The filter is also kept in saved views.
+- Suggestions of the server for correspondent, tags, document type, storage path and date, a click takes them over. For documents in the inbox they are there from the start, for the others with the button "Suggest".
+- Inbox in the sidebar: the documents with an inbox tag, with their number there and at the icon in the dock. "Done" saves a document and takes it out of the inbox.
+- Archive number (ASN) with a button for the next free number. The search finds it with `asn:123`.
+- Search: the server completes the words while you type, and every result shows the text around the found words.
+- Saved views are kept on the server, so they are the same on every Mac and in the web interface. Views of older versions of the app are moved there at the first start. Views made in the web interface work, also with filters the app does not have.
+- Tags are shown as a tree. Where a tag belongs can be changed in the list of tags (paperless-ngx 2.19 and newer).
+- Duplicates: a filter above the list (paperless-ngx 3.2 and newer), and a document shows others with the same file (version 3 and newer).
+- Edit the pages of a PDF: delete, move and rotate them, or split the document. The result is a new version or new documents.
+- Send documents by e-mail (if it is set up on the server), and download the selected ones as ZIP.
+- The history of a document: who changed what and when.
+- The disk image shows what to do: drag the app onto the folder, and a help for the first start that macOS blocks (in four languages, without the Terminal).
+- A short introduction at the first start shows the most important things, it can be started again in the settings.
+- What is not saved stays when you switch to another tab, a dot marks the tab. Closing the tab or the app asks first.
+- "Done & Next" files a document and opens the next one in the inbox in the same tab, "Done" only files the open one.
+- Go to the previous or next document of the list (`⌥⌘←`, `⌥⌘→`), move through the list with the arrow keys, open with Enter, Quick Look with the space bar.
+- The PDF has zoom, text that can be selected and copied, and a search (`⌘F`).
+- The documents can be shown as a compact list with correspondent, type, date and amount.
+- A message tells that a document is saved, and an empty list says why it is empty.
+
+### Fixed
+
+- After saving a document the form showed the old values again, and saving once more would have written them back.
+- A save that fails keeps what was typed. If the server does not accept a value, the message says why, e.g. an archive number that is already used.
+
+- Rotating and merging did not work with servers before version 3.
+- The sorting shows "Best match" for a search, as it is sorted.
+
+- Saving only sends what you changed, so changes of others at the same document are not overwritten.
+- Closing a tab in the background no longer leaves the open one.
+
+### Changed
+
+- Deleting does not ask anymore, it can be undone for a few seconds. The documents go to the trash of the server (servers before version 2.13 have none, there the app still asks).
+- The list is where it was when you come back from a document.
+- The filters above the list are behind the button "Filter", the active ones are shown and removed with a click.
+- The content of a document is further down in the form, below the tags, the date and the custom fields.
+
 ## 0.2.5
 
 ### Fixed

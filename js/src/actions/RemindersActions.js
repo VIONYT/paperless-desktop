@@ -1,5 +1,6 @@
 import { Actions, createActions } from "../flux.mjs";
 import { request, MAX_PAGE_SIZE } from "../api";
+import { REMINDER_FIELD, applyFieldChanges } from "../customFields.mjs";
 
 // REMINDERS ACTIONS
 //
@@ -8,7 +9,6 @@ import { request, MAX_PAGE_SIZE } from "../api";
 // server sees it. A reminder looks like this (the id is the id of the document):
 // { id: 12, document: 12, date: "2026-12-24T09:00:00", note: "<title of the document>" }
 
-const FIELD_NAME = "Reminder";
 // a reminder is due in the morning of its day
 const DUE_TIME = "T09:00:00";
 
@@ -17,7 +17,7 @@ const findField = async (create) => {
 	const found = await request({
 		method: "get",
 		url: "/api/custom_fields/",
-		params: { name__iexact: FIELD_NAME }
+		params: { name__iexact: REMINDER_FIELD }
 	});
 	if (found.data.results.length > 0) return found.data.results[0].id;
 	if (!create) return null;
@@ -25,7 +25,7 @@ const findField = async (create) => {
 	const created = await request({
 		method: "post",
 		url: "/api/custom_fields/",
-		data: { name: FIELD_NAME, data_type: "date" }
+		data: { name: REMINDER_FIELD, data_type: "date" }
 	});
 
 	return created.data.id;
@@ -43,8 +43,9 @@ const setReminder = async (documentId, date, create) => {
 	if (fieldId === null) return;
 
 	const doc = (await request({ method: "get", url: "/api/documents/" + documentId + "/" })).data;
-	const fields = doc.custom_fields.filter((f) => f.field !== fieldId);
-	if (date) fields.push({ field: fieldId, value: date });
+	const fields = applyFieldChanges(doc.custom_fields, {
+		[fieldId]: date ? { value: date } : null
+	});
 
 	await request({
 		method: "patch",

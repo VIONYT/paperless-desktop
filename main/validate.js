@@ -16,6 +16,9 @@ const clampSize = (value, fallback) => {
 // an address of a server: http or https
 const isHttpUrl = (url) => typeof url === "string" && /^https?:\/\/[^/\s]+(\/[^\s]*)?$/.test(url);
 
+// the number at the icon in the dock, 0 shows none
+const parseBadge = (value) => (Number.isInteger(value) && value > 0 ? Math.min(value, 99999) : 0);
+
 // a URL below the given server
 const isServerUrl = (url, host) => {
 	if (typeof url !== "string" || typeof host !== "string" || host.length === 0) return false;
@@ -91,6 +94,7 @@ module.exports = {
 	isModalRoute,
 	isDocumentId,
 	clampSize,
+	parseBadge,
 	isServerUrl,
 	isHttpUrl,
 	parseAuth
