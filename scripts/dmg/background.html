@@ -1,0 +1,98 @@
+<!doctype html>
+<!-- The background of the window of the disk image, drawn into background.png by render.js. The icons are put on
+     it by settings.py, so the places in both files belong together. -->
+<html>
+	<meta charset="utf-8" />
+	<style>
+		body {
+			position: relative;
+			width: 660px;
+			height: 500px;
+			margin: 0;
+			overflow: hidden;
+			font-family: Inter, "Helvetica Neue", Helvetica, Arial, sans-serif;
+			color: #1d2b21;
+			background: linear-gradient(#fbfdfb, #e6f2e8);
+		}
+		h1 {
+			margin: 26px 0 3px;
+			font-size: 23px;
+			font-weight: 650;
+			text-align: center;
+		}
+		p {
+			margin: 0;
+			font-size: 14px;
+			text-align: center;
+			color: #4c5d51;
+		}
+		svg {
+			position: absolute;
+			top: 153px;
+			left: 268px;
+		}
+		/* Finder writes the names in black or, in Dark Mode, in white: both can be read on this gray */
+		.name {
+			position: absolute;
+			width: 128px;
+			height: 24px;
+			margin-left: -64px;
+			background: #73807a;
+			border-radius: 12px;
+		}
+		.help {
+			position: absolute;
+			top: 322px;
+			right: 24px;
+			left: 24px;
+			height: 156px;
+			background: #fff;
+			border: 1px solid #cfe0d3;
+			border-radius: 14px;
+		}
+		.help div {
+			position: absolute;
+			top: 26px;
+			right: 22px;
+			left: 178px;
+		}
+		.help p {
+			margin-bottom: 10px;
+			line-height: 1.4;
+			text-align: left;
+		}
+		.help b {
+			color: #1d2b21;
+		}
+	</style>
+	<body>
+		<h1>Zieh Paperless auf den Ordner</h1>
+		<p>Drag Paperless onto the folder</p>
+		<svg
+			width="124"
+			height="60"
+			fill="none"
+			stroke="#1f7a35"
+			stroke-width="9"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<path d="M8 30h104M88 8l26 22-26 22" />
+		</svg>
+		<span class="name" style="left: 165px; top: 250px"></span>
+		<span class="name" style="left: 495px; top: 250px"></span>
+		<div class="help">
+			<div>
+				<p>
+					<b>macOS blockiert den ersten Start?</b><br />Das ist normal. Öffne „Hilfe“,
+					dort steht, was zu tun ist.
+				</p>
+				<p>
+					<b>macOS blocks the first start?</b><br />That is expected. Open “Help” to see
+					what to do.
+				</p>
+			</div>
+		</div>
+		<span class="name" style="left: 112px; top: 445px"></span>
+	</body>
+</html>

@@ -33,3 +33,18 @@ jobs:
               with:
                   name: Paperless-macOS
                   path: build/*.dmg
+            - name: TEMP picture of the window
+              if: always()
+              run: |
+                  hdiutil attach build/Paperless-darwin-arm64.dmg
+                  open /Volumes/Paperless
+                  sleep 6
+                  screencapture -x build/light.png
+                  osascript -e 'tell application "System Events" to tell appearance preferences to set dark mode to true' || true
+                  sleep 4
+                  screencapture -x build/dark.png
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: TEMP-window
+                  path: build/*.png

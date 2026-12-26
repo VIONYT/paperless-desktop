@@ -49,21 +49,21 @@ You need a running [paperless-ngx](https://github.com/paperless-ngx/paperless-ng
 
 1. Download the disk image (`.dmg`) from the [latest release](https://github.com/VIONYT/paperless-desktop/releases/latest):
    `arm64` for Apple Silicon, `x64` for Intel, or `universal` for both. A `checksums.txt` is next to them.
-2. Open it and drag `Paperless` onto the Applications folder.
+2. Open it and drag `Paperless` onto the Applications folder, the window shows how.
 3. Open it and sign in with your server address, user name and password, or with **Single Sign-On**
    (OpenID Connect / OAuth) if your server has a login provider.
 
 The app exchanges your password for an API token (`POST /api/token/`) and keeps only the token. For a server that is not
 on your own computer use `https://`; the app asks before it sends a password unencrypted.
 
-> **The app is not signed yet.** macOS refuses to open an unsigned app. Allow it once in the Terminal:
+> **macOS blocks the first start**, because the app is not checked by Apple (that needs a paid developer account):
 >
-> ```bash
-> xattr -cr /Applications/Paperless.app
-> ```
+> 1. Open Paperless, click **Done** in the message.
+> 2. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+> 3. Confirm with your password or Touch ID. From then on it starts normally.
 >
-> Versions before 0.2.4 also need `codesign --force --deep --sign - /Applications/Paperless.app`, otherwise macOS ends
-> the app at the start ("Code Signature Invalid").
+> The disk image has a help with these steps in English, German, French and Spanish. If you like the Terminal better,
+> this does the same: `xattr -cr /Applications/Paperless.app`
 >
 > The app checks at the start whether a newer release exists and offers its download page (also in the app menu).
 > Installing updates by itself needs a signed app, see [Releases](#releases).
