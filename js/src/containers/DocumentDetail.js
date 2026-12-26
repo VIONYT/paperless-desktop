@@ -51,8 +51,8 @@ class DocumentDetail extends React.Component {
 	}
 
 	// SAVE
-	save() {
-		DocumentActions.updateDocument(this.state.doc);
+	save(doc = this.state.doc) {
+		DocumentActions.updateDocument(doc);
 	}
 
 	// DOWNLOAD
@@ -158,9 +158,9 @@ class DocumentDetail extends React.Component {
 		this.setState(state);
 	}
 
-	// CHANGE DOC: the form changed the document
-	changeDoc(doc) {
-		this.setState({ doc: doc });
+	// CHANGE DOC: the form changed some values of the document
+	changeDoc(changes) {
+		this.setState((state) => ({ doc: { ...state.doc, ...changes } }));
 	}
 
 	// RENDER
@@ -180,6 +180,7 @@ class DocumentDetail extends React.Component {
 					<DocumentDetailForm
 						doc={this.state.doc}
 						changeDoc={this.changeDoc.bind(this)}
+						saveDoc={this.save.bind(this)}
 						version={this.state.version}
 						onVersion={(version) => this.setState({ version })}
 					/>

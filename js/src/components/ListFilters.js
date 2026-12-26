@@ -1,4 +1,5 @@
 import React from "react";
+import FieldFilter from "./FieldFilter";
 import ResourceSelect from "./ResourceSelect";
 import { ORDERINGS, hasExtraFilter } from "../filters.mjs";
 import { getHost } from "../api";
@@ -6,7 +7,17 @@ import { t } from "../i18n";
 
 // The bar above the list of documents: sorting, document type and the period of the creation date.
 // props: { filters, onChange(changes) }
-const KEYS = ["correspondent", "tag", "documentType", "storagePath", "from", "to", "ordering"];
+const KEYS = [
+	"correspondent",
+	"tag",
+	"documentType",
+	"storagePath",
+	"from",
+	"to",
+	"inbox",
+	"customField",
+	"ordering"
+];
 
 // the saved views (per server): [{ name, filters }]
 const viewsKey = () => "documents.views." + getHost();
@@ -155,12 +166,22 @@ const ListFilters = ({ filters, onChange }) => {
 			/>
 			{date("from")}
 			{date("to")}
+			<FieldFilter
+				value={filters.customField}
+				onChange={(customField) => onChange({ customField })}
+			/>
 			<SaveView filters={filters} onChange={onChange} />
 			{hasExtraFilter(filters) ? (
 				<button
 					className="btn btn-default"
 					onClick={() =>
-						onChange({ documentType: null, storagePath: null, from: null, to: null })
+						onChange({
+							documentType: null,
+							storagePath: null,
+							from: null,
+							to: null,
+							customField: null
+						})
 					}
 				>
 					{t("documents.filter.reset")}

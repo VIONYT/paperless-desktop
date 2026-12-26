@@ -13,6 +13,11 @@ class Login extends React.Component {
 		this.state = { host: "", username: "", password: "" };
 	}
 
+	// COMPONENT DID MOUNT: the number at the dock icon belongs to the server that was left
+	componentDidMount() {
+		native.send("setBadge", 0);
+	}
+
 	// HANDLE CHANGE
 	handleChange(event) {
 		this.setState({ [event.target.name]: event.target.value });

@@ -111,6 +111,8 @@ class Documents extends React.Component {
 		const ids = state.documents.map((doc) => doc.id);
 		this.setState({
 			...state,
+			// while the list is loading the store still has the filters of the list before
+			filters: state.isLoading ? this.state.filters : state.filters,
 			selection: this.state.selection.filter((id) => ids.includes(id))
 		});
 	}
@@ -213,6 +215,7 @@ class Documents extends React.Component {
 		const fresh = documents.filter((doc) => new Date(doc.modified) > since);
 		if (fresh.length === 0) return;
 
+		bus.trigger("inbox.refresh");
 		localStorage.setItem("documents.maxModified", new Date().getTime());
 		this.setState({
 			documents: fresh.map((doc) => ({ ...doc, fresh: true })).concat(this.state.documents)
@@ -228,6 +231,8 @@ class Documents extends React.Component {
 		return (
 			<div className="pane-group">
 				<Sidebar
+					inbox={this.state.filters.inbox}
+					setInboxFilter={(inbox) => this.applyFilters({ inbox: inbox || null })}
 					setTagFilter={(tag) => this.applyFilters({ tag })}
 					setCorrespondentFilter={(correspondent) => this.applyFilters({ correspondent })}
 				/>

@@ -8,6 +8,7 @@ import UploadWidget from "../components/UploadWidget";
 import Banner from "../components/Banner";
 import native from "../native";
 import bus from "../bus";
+import { refreshInbox } from "../inbox";
 import { applyTheme } from "../theme";
 import { isSignedIn } from "../auth";
 import { uploadFile } from "../uploads";
@@ -18,6 +19,9 @@ import withRouter from "../withRouter";
 // the file types paperless-ngx can consume
 const UPLOAD_TYPES =
 	".pdf,.png,.jpg,.jpeg,.gif,.tif,.tiff,.webp,.txt,.csv,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp";
+
+// the number of documents in the inbox is loaded again every minute, and after changes in the app
+const INBOX_INTERVAL = 60 * 1000;
 
 const showNotification = (title, body) => new window.Notification(title, { body: body });
 
@@ -59,7 +63,10 @@ const uploadFiles = (files) => {
 class App extends React.Component {
 	// COMPONENT DID MOUNT
 	componentDidMount() {
+		refreshInbox();
+		this.inboxInterval = window.setInterval(refreshInbox, INBOX_INTERVAL);
 		this.unsubscribe = [
+			bus.on("inbox.refresh", refreshInbox),
 			native.on("openDocument", (id) => this.props.router.push("/document/" + id)),
 			// the menu bar, only when signed in
 			native.on("navigate", (route) => isSignedIn() && this.props.router.push(route)),
@@ -74,6 +81,7 @@ class App extends React.Component {
 
 	// COMPONENT WILL UNMOUNT
 	componentWillUnmount() {
+		window.clearInterval(this.inboxInterval);
 		this.unsubscribe.forEach((unsubscribe) => unsubscribe());
 	}
 

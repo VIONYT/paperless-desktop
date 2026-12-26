@@ -14,14 +14,18 @@ const DOC = {
 	id: 1,
 	title: "Doc A",
 	content: "text",
-	tags: [],
+	tags: [5],
 	correspondent: null,
+	archive_serial_number: null,
 	document_type: 2,
 	storage_path: null,
 	created: "2024-05-01",
 	added: "2024-05-02",
 	archived_file_name: "a.pdf",
-	custom_fields: [{ field: 9, value: "2099-01-01" }],
+	custom_fields: [
+		{ field: 9, value: "2099-01-01" },
+		{ field: 10, value: "EUR12.30" }
+	],
 	versions: [
 		{ id: 7, added: now(), version_label: "v2", is_root: false },
 		{ id: 1, added: now(), version_label: null, is_root: true }
@@ -29,6 +33,8 @@ const DOC = {
 };
 
 let bulkPolls = 0;
+// the document 1 as it is on the server, a PATCH changes it
+let saved = DOC;
 let links = [];
 
 // the search "many" has two pages, a second page without the search is a mistake of the app
@@ -41,7 +47,9 @@ const documents = (url) => {
 			? { ...page([found(1, "Doc A")]), next: "/api/documents/?page=2" }
 			: page([found(2, "Second hit")]);
 
-	return page([isPage("1") ? { ...DOC, modified: now() } : found(3, "Not a hit")]);
+	if (url.searchParams.get("is_in_inbox")) return page(saved.tags.includes(5) ? [saved] : []);
+
+	return page([isPage("1") ? { ...saved, modified: now() } : found(3, "Not a hit")]);
 };
 
 const routes = {
@@ -61,12 +69,39 @@ const routes = {
 		links = [];
 		return {};
 	},
-	"/api/documents/1/": () => DOC,
+	"/api/documents/1/": () => saved,
+	"/api/documents/1/suggestions/": () => ({
+		correspondents: [7],
+		tags: [6],
+		document_types: [2],
+		storage_paths: [],
+		dates: ["2024-04-30"]
+	}),
+	"/api/documents/next_asn/": () => 42,
+	"/api/correspondents/": () => page([{ id: 7, name: "ACME" }]),
+	"/api/tags/": () =>
+		page([
+			{ id: 5, name: "New", is_inbox_tag: true },
+			{ id: 6, name: "Tax", is_inbox_tag: false }
+		]),
 	"/api/documents/1/notes/": () => [{ id: 3, note: "hello", created: now() }],
 	"/api/document_types/": () =>
 		page([{ id: 2, name: "Invoice", match: "", matching_algorithm: 6 }]),
 	"/api/storage_paths/": () => page([{ id: 4, name: "Inbox" }]),
-	"/api/custom_fields/": () => page([{ id: 9, name: "Reminder", data_type: "date" }]),
+	"/api/custom_fields/": (url) =>
+		page(
+			[
+				{ id: 9, name: "Reminder", data_type: "date" },
+				{ id: 10, name: "Amount", data_type: "monetary", extra_data: {} },
+				{ id: 11, name: "Due", data_type: "date" },
+				{
+					id: 12,
+					name: "State",
+					data_type: "select",
+					extra_data: { select_options: [{ id: "a", label: "Open" }] }
+				}
+			].filter(({ name }) => [null, name].includes(url.searchParams.get("name__iexact")))
+		),
 	"/api/trash/": () => page([{ id: 5, title: "Old", deleted_at: now() }]),
 	// the tasks of API version 10
 	"/api/tasks/": (url) => {
@@ -97,6 +132,20 @@ const startMockServer = () =>
 		const server = http.createServer((req, res) => {
 			const url = new URL(req.url, "http://localhost");
 			requests.push(req.method + " " + req.url);
+
+			if (req.method === "PATCH" && url.pathname === "/api/documents/1/") {
+				let body = "";
+				req.on("data", (chunk) => (body += chunk));
+				req.on("end", () => {
+					const changes = JSON.parse(body);
+					const taken = changes.archive_serial_number === 7;
+					if (!taken) saved = { ...saved, ...changes };
+					res.statusCode = taken ? 400 : 200;
+					res.setHeader("content-type", "application/json");
+					res.end(JSON.stringify(taken ? { archive_serial_number: ["taken"] } : saved));
+				});
+				return;
+			}
 			req.resume();
 
 			if (url.pathname === "/api/documents/1/preview/") {
@@ -118,7 +167,12 @@ const startMockServer = () =>
 		});
 
 		server.listen(0, () =>
-			resolve({ port: server.address().port, requests, close: () => server.close() })
+			resolve({
+				port: server.address().port,
+				requests,
+				close: () => server.close(),
+				saved: () => saved
+			})
 		);
 	});
 

@@ -23,6 +23,13 @@ test("document ids are numbers", () => {
 	assert.ok(!isDocumentId(""));
 });
 
+test("the number at the dock icon is a positive integer", () => {
+	const { parseBadge } = require("../main/validate");
+	assert.strictEqual(parseBadge(3), 3);
+	assert.strictEqual(parseBadge(1e9), 99999);
+	assert.deepStrictEqual([0, -1, 1.5, "3", null].map(parseBadge), [0, 0, 0, 0, 0]);
+});
+
 test("window sizes are limited", () => {
 	assert.strictEqual(clampSize(450, 1), 450);
 	assert.strictEqual(clampSize(99999, 1), 4000);
@@ -112,4 +119,19 @@ test("only 401 signs the user out, 403 is a missing right", async () => {
 	assert.ok(!isAuthError({ response: { status: 403 } }));
 	assert.ok(isForbidden({ response: { status: 403 } }));
 	assert.ok(!isAuthError(new Error("network")));
+});
+
+test("the server says what is wrong with a value", async () => {
+	const { serverMessage } = await import("../js/src/http.mjs");
+	const answer = (status, data) => ({ response: { status, data } });
+
+	assert.strictEqual(
+		serverMessage(
+			answer(400, { a: ["taken"], custom_fields: [{}, { non_field_errors: ["bad"] }] })
+		),
+		"taken\nbad"
+	);
+	assert.strictEqual(serverMessage(answer(400, "<html>")), null);
+	assert.strictEqual(serverMessage(answer(500, { detail: "x" })), null);
+	assert.strictEqual(serverMessage(new Error("network")), null);
 });

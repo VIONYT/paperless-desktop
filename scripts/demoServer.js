@@ -16,7 +16,7 @@ const TAGS = [
 	color: colour,
 	match: "",
 	matching_algorithm: 6,
-	is_inbox_tag: false,
+	is_inbox_tag: name === "Inbox",
 	document_count: 3
 }));
 
@@ -40,7 +40,7 @@ const TYPES = ["Invoice", "Letter", "Contract", "Receipt"].map((name, index) => 
 
 // [title, correspondent, type, tags, created]
 const DOCUMENTS = [
-	["Electricity bill October", 1, 1, [3], "2026-11-02"],
+	["Electricity bill October", 1, 1, [5], "2026-11-02"],
 	["Household insurance 2027", 2, 2, [2, 5], "2026-11-01"],
 	["Employment contract", 3, 3, [4], "2026-10-21"],
 	["Internet and phone, November", 4, 1, [3], "2026-10-18"],
@@ -60,7 +60,8 @@ const DOCUMENTS = [
 	added: created,
 	modified: today,
 	archived_file_name: "document-" + (index + 1) + ".pdf",
-	custom_fields: [],
+	custom_fields: [{ field: 2, value: "EUR160.00" }],
+	archive_serial_number: null,
 	versions: []
 }));
 
@@ -106,13 +107,24 @@ const sorted = (ordering) => {
 
 const routes = {
 	"/api/token/": () => ({ token: "demo" }),
+	"/api/documents/next_asn/": () => 344,
 	"/api/documents/": (url) => page(sorted(url.searchParams.get("ordering"))),
 	"/api/tags/": () => page(TAGS),
 	"/api/correspondents/": () => page(CORRESPONDENTS),
 	"/api/document_types/": () => page(TYPES),
 	"/api/storage_paths/": () =>
 		page([{ id: 1, name: "Archive/Year", match: "", matching_algorithm: 6 }]),
-	"/api/custom_fields/": () => page([{ id: 1, name: "Reminder", data_type: "date" }]),
+	"/api/custom_fields/": () =>
+		page([
+			{ id: 1, name: "Reminder", data_type: "date" },
+			{
+				id: 2,
+				name: "Amount",
+				data_type: "monetary",
+				extra_data: { default_currency: "EUR" }
+			},
+			{ id: 3, name: "Due", data_type: "date" }
+		]),
 	"/api/tasks/": () => page([])
 };
 
@@ -135,8 +147,24 @@ const startDemoServer = () =>
 
 			res.setHeader("content-type", "application/json");
 			if (document) return res.end(JSON.stringify(DOCUMENTS[Number(document[1]) - 1]));
-			if (/^\/api\/documents\/\d+\/(notes|suggestions)\/$/.test(url.pathname))
+			if (/^\/api\/documents\/\d+\/(notes|share_links)\/$/.test(url.pathname))
 				return res.end("[]");
+
+			if (url.pathname.endsWith("/suggestions/"))
+				return res.end(
+					JSON.stringify({
+						correspondents: [],
+						tags: [3, 1],
+						document_types: [],
+						storage_paths: [1],
+						dates: []
+					})
+				);
+			// the inbox: the number at the icon and in the sidebar
+			if (url.searchParams.get("is_in_inbox"))
+				return res.end(
+					JSON.stringify(page(DOCUMENTS.filter(({ tags }) => tags.includes(5))))
+				);
 
 			const answer = routes[url.pathname];
 			res.end(JSON.stringify(answer ? answer(url) : page([])));

@@ -16,19 +16,28 @@ class DocumentStore extends Store {
 		this.doc = result.data;
 	}
 
-	// GET DOCUMENT FAIL
+	// GET DOCUMENT FAIL: nothing changed (false), so the form keeps what the user typed
 	getDocumentFail(err) {
 		handleLoadError(err, "documents.loadOneFailed");
+		return false;
 	}
 
 	// UPDATE DOCUMENT SUCCESS
 	updateDocumentSuccess(result) {
-		if (result.data) bus.trigger("tabs.setActiveTitle", { title: result.data.title });
+		bus.trigger("inbox.refresh");
+		// another document was opened in the meantime
+		if (!result.data || !this.doc || result.data.id !== this.doc.id) return false;
+
+		// the form shows what is saved, not the values from before
+		this.doc = result.data;
+		bus.trigger("tabs.setActiveTitle", { title: result.data.title });
+		return true;
 	}
 
 	// UPDATE DOCUMENT FAIL
 	updateDocumentFail(err) {
 		handleError(err, "documents.saveFailed");
+		return false;
 	}
 }
 

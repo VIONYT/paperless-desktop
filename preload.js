@@ -7,6 +7,7 @@ const SEND = [
 	"leaveAccount",
 	"forgetAccount",
 	"setTheme",
+	"setBadge",
 	"setLanguage",
 	"modal",
 	"closeModal",

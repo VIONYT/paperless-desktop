@@ -2,6 +2,7 @@ import { Store, createStore } from "../flux.mjs";
 import DocumentsActions from "../actions/DocumentsActions";
 import { handleError, handleLoadError } from "../errors";
 import { getHost } from "../api";
+import bus from "../bus";
 
 // the first page of the unfiltered list is kept (per server) to show something without a connection
 const cacheKey = () => "cache.documents." + getHost();
@@ -90,6 +91,7 @@ class DocumentsStore extends Store {
 		this.documents = this.documents.map((doc) =>
 			byId[doc.id] ? { ...doc, ...byId[doc.id] } : doc
 		);
+		bus.trigger("inbox.refresh");
 	}
 
 	// BULK EDIT FAIL
@@ -101,6 +103,7 @@ class DocumentsStore extends Store {
 	deleteDocumentsSuccess(ids) {
 		const removed = ids.map(String);
 		this.documents = this.documents.filter((d) => !removed.includes(String(d.id)));
+		bus.trigger("inbox.refresh");
 	}
 
 	// DELETE DOCUMENTS FAIL

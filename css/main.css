@@ -946,3 +946,81 @@ html.vibrancy body:not(:has(.window)) {
 .share-link .selectable {
 	overflow-wrap: anywhere;
 }
+
+/* ---- filing a document: suggestions, inbox, archive number and custom fields ---- */
+.suggested {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.suggested .icon,
+.form-tools .icon {
+	float: none;
+	margin: 0;
+}
+
+.suggested .btn {
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.form-tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+}
+
+.input-with-button,
+.money {
+	display: flex;
+	gap: 6px;
+}
+
+.input-with-button .form-control {
+	flex: 1;
+	min-width: 0;
+}
+
+.input-with-button .btn {
+	flex: none;
+}
+
+.money .form-control:first-child {
+	flex: none;
+	width: 60px;
+}
+
+/* the name and the button to remove the field are on one line, the input is below */
+.custom-field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 8px;
+}
+
+.custom-field > .form-control,
+.custom-field > .money,
+.custom-field > .select-wrapper {
+	flex: 1 0 100%;
+	margin-top: 4px;
+}
+
+.sidebar-inbox {
+	margin-top: 8px;
+}
+
+.sidebar-count {
+	margin-left: auto;
+	padding-right: 10px;
+	color: #6e6e73;
+}
+
+.dark .sidebar-count {
+	color: #a1a1a6;
+}

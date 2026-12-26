@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.0
+
+### New
+
+- Custom fields: add them to a document, change and remove their values (text, date, yes/no, number, money, choice, link to other documents).
+- Filter the list by a custom field, e.g. a date in the next 30 days. The filter is also kept in saved views.
+- Suggestions of the server for correspondent, tags, document type, storage path and date, a click takes them over. For documents in the inbox they are there from the start, for the others with the button "Suggest".
+- Inbox in the sidebar: the documents with an inbox tag, with their number there and at the icon in the dock. "Done" saves a document and takes it out of the inbox.
+- Archive number (ASN) with a button for the next free number. The search finds it with `asn:123`.
+
+### Fixed
+
+- After saving a document the form showed the old values again, and saving once more would have written them back.
+- A save that fails keeps what was typed. If the server does not accept a value, the message says why, e.g. an archive number that is already used.
+
+### Changed
+
+- The content of a document is further down in the form, below the tags, the date and the custom fields.
+
 ## 0.2.5
 
 ### Fixed

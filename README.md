@@ -80,6 +80,9 @@ on your own computer use `https://`; the app asks before it sends a password une
 - **Document view** with the PDF (rendered by [pdf.js](https://mozilla.github.io/pdf.js/)) or image next to a form for
   title, correspondent, document type, storage path, content, tags and date.
 - **Versions** of a document: show an older one, upload a new one, name and delete versions.
+- **Custom fields** of every type in the form, and a filter for them above the list (e.g. due in the next 30 days).
+- **Suggestions** of the server for correspondent, tags, type, storage path and date, taken over with a click.
+- **Archive number** (ASN) with a button for the next free one, to find the paper original (search for `asn:123`).
 - **Notes**, **similar documents** and **share links** (with an end, to copy and delete) in the document view.
 - **Quick Look** with the space bar, **share** with the macOS share menu, and **open in the default app** to print.
 - **Multiple selection** (`⌘`-click, `⇧`-click, `⇧⌘A`) with bulk actions: correspondent, tags, merge, rotate and delete.
@@ -95,6 +98,8 @@ on your own computer use `https://`; the app asks before it sends a password une
 
 ### Organize
 
+- **Inbox** in the sidebar with the number of documents that still have to be filed, also shown at the icon in the dock.
+  "Done" saves a document and takes it out. (Mark a tag as inbox tag in the web interface of paperless-ngx.)
 - **Tags and correspondents** with in-place editing, matching algorithms, colors, and adding or deleting several at once.
 - **Management** (`⌘6`): document types, storage paths, custom fields, users and groups, the trash (restore or delete
   for good) and the task list of the server. Users and groups need the matching rights on the server.

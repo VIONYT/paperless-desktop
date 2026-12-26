@@ -5,3 +5,15 @@ const statusOf = (err) => (err && err.response && err.response.status) || 0;
 export const isAuthError = (err) => statusOf(err) === 401;
 
 export const isForbidden = (err) => statusOf(err) === 403;
+
+const textsOf = (data) =>
+	data && typeof data === "object" ? Object.values(data).flatMap(textsOf) : [data];
+
+// what the server says about a value it does not accept (400), e.g. a number that is already used; or null
+export const serverMessage = (err) => {
+	const data = statusOf(err) === 400 && err.response.data;
+	if (!data || typeof data !== "object") return null;
+
+	const texts = textsOf(data).filter((text) => typeof text === "string" && text);
+	return texts.length > 0 ? texts.join("\n").slice(0, 500) : null;
+};

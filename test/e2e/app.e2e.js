@@ -1,4 +1,4 @@
-/* global window */
+/* global window, document */
 /* End-to-end test: starts the real app against a mock server. Run it with `npm run test:e2e`
  * (needs a display; on Linux use `xvfb-run -a npm run test:e2e`). */
 const { test, before, after } = require("node:test");
@@ -27,6 +27,10 @@ before(async () => {
 	app = await launch();
 	// what the app prints (errors of the main process) is shown in the log of a failed run
 	app.process().stderr.on("data", (data) => process.stderr.write("[app] " + data));
+	// the number at the dock icon can not be read on Linux
+	await app.evaluate(({ app: electron }) => {
+		electron.setBadgeCount = (count) => (electron.badge = count);
+	});
 	win = await app.firstWindow();
 	win.on("pageerror", (error) => errors.push(String(error)));
 	win.on("console", (message) => message.type() === "error" && errors.push(message.text()));
@@ -100,6 +104,93 @@ test("a bulk edit loads the documents again when the task of the server is finis
 		.filter((request) => request.includes("task_id=bulk"));
 	assert.strictEqual(polls.length, 3);
 	await win.keyboard.press("Escape");
+});
+
+test("the inbox filters the list and shows its number", async () => {
+	await win.waitForSelector('.sidebar-inbox:has-text("1")');
+	assert.strictEqual(await app.evaluate(({ app: electron }) => electron.badge), 1);
+
+	await win.click(".sidebar-inbox");
+	await win.waitForSelector(".sidebar-inbox.active");
+	assert.ok(
+		server.requests.some((r) => r.includes("ordering") && r.includes("is_in_inbox=true"))
+	);
+	await win.click(".sidebar-inbox.active");
+	await win.waitForSelector(".sidebar-inbox:not(.active)");
+});
+
+test("the list is filtered by a custom field", async () => {
+	const asked = (query) =>
+		win.waitForRequest(
+			(r) => new URL(r.url()).searchParams.get("custom_field_query") === query
+		);
+
+	const byAmount = asked('[10,"gte","10"]');
+	await win.selectOption('select[aria-label="All custom fields"]', { label: "Amount" });
+	await win.fill('.list-filters input[aria-label="Amount"]', "10");
+	await win.press('.list-filters input[aria-label="Amount"]', "Enter");
+	await byAmount;
+
+	const byState = asked('[12,"exact","a"]');
+	await win.selectOption('select[aria-label="All custom fields"]', { label: "State" });
+	await win.selectOption('select[aria-label="State"]', { label: "Open" });
+	await byState;
+
+	await win.click('.list-filters button:has-text("Reset")');
+	await win.waitForSelector('select[aria-label="State"]', { state: "detached" });
+});
+
+test("a document is filed: suggestions, archive number, custom fields, out of the inbox", async () => {
+	await go("#/document/1");
+	// the suggestions are there from the start, because the document is in the inbox
+	await win.click('.suggested button:has-text("ACME")');
+	await win.click('.suggested button:has-text("Tax")');
+	await win.click('button:has-text("Next Number")');
+	await win.waitForFunction(
+		() => document.querySelector("input[name=archive_serial_number]").value === "42"
+	);
+	assert.strictEqual(await win.locator('.custom-field:has-text("Reminder")').count(), 0);
+	assert.strictEqual(await win.inputValue('.custom-field input[aria-label="Amount"]'), "12.30");
+	await win.fill('.custom-field input[aria-label="Amount"]', "99.5");
+	await win.selectOption('select[aria-label="Add field…"]', { label: "State" });
+	await win.selectOption('.custom-field select[aria-label="State"]', { label: "Open" });
+	await win.fill("input[name=title]", "Filed");
+	await win.click('button:has-text("Done")');
+	await win.waitForSelector('button:has-text("Done")', { state: "detached" });
+
+	const doc = server.saved();
+	assert.deepStrictEqual(
+		[doc.title, doc.correspondent, doc.tags, doc.archive_serial_number],
+		["Filed", 7, [6], 42]
+	);
+	assert.deepStrictEqual(doc.custom_fields, [
+		{ field: 9, value: "2099-01-01" },
+		{ field: 10, value: "EUR99.50" },
+		{ field: 12, value: "a" }
+	]);
+	assert.strictEqual(await win.inputValue("input[name=title]"), "Filed", "the form shows it");
+	await win.waitForFunction(() => document.querySelector(".tab-item.active"));
+	for (let i = 0; i < 20 && (await app.evaluate(({ app: a }) => a.badge)) !== 0; i += 1)
+		await win.waitForTimeout(100);
+	assert.strictEqual(await app.evaluate(({ app: a }) => a.badge), 0);
+});
+
+test("a save that fails tells why and keeps what was typed", async () => {
+	await app.evaluate(({ dialog }) => {
+		dialog.showMessageBox = async (window, options) => {
+			dialog.last = options;
+			return { response: 0 };
+		};
+	});
+	await win.fill("input[name=title]", "Not saved yet");
+	await win.fill("input[name=archive_serial_number]", "7");
+	await win.click(".toolbar-items .btn-primary");
+	for (let i = 0; i < 20 && !(await app.evaluate(({ dialog }) => dialog.last)); i += 1)
+		await win.waitForTimeout(100);
+
+	assert.strictEqual((await app.evaluate(({ dialog }) => dialog.last)).detail, "taken");
+	assert.strictEqual(await win.inputValue("input[name=title]"), "Not saved yet");
+	await go("#/documents");
 });
 
 test("the management page shows the tasks of the new API and survives a 403", async () => {
@@ -189,9 +280,9 @@ test("the sign in is still there after quitting and starting the app again", asy
 	assert.strictEqual(await win.locator("input[name=host]").count(), 0);
 });
 
-test("no errors in the console except the expected 403", () => {
+test("no errors in the console except the expected 400 and 403", () => {
 	assert.deepStrictEqual(
-		errors.filter((message) => !message.includes("403")),
+		errors.filter((message) => !/40[03]/.test(message)),
 		[]
 	);
 });
